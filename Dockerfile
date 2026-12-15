@@ -1,4 +1,4 @@
-FROM node:24-trixie-slim AS build
+FROM node:26-trixie-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
@@ -6,7 +6,7 @@ COPY src ./src
 COPY test ./test
 RUN npm run build && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
 
-FROM node:24-trixie-slim AS runtime
+FROM node:26-trixie-slim AS runtime
 LABEL io.modelcontextprotocol.server.name="io.github.ilyazheprog/mailu-mcp" \
     org.opencontainers.image.source="https://github.com/ilyazheprog/mailu-mcp" \
     org.opencontainers.image.licenses="MIT"
