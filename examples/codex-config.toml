@@ -1,0 +1,27 @@
+# Merge ONE of these alternatives into ~/.codex/config.toml.
+# The direct server loads encrypted profiles; secrets are absent from this TOML.
+[mcp_servers.mailu]
+command = "node"
+args = ["/absolute/path/mailu-mcp/dist/src/main.js"]
+cwd = "/absolute/path/mailu-mcp"
+env = { MAILU_VAULT_FILE = "/absolute/path/mailu-mcp/data/mailu.vault", MAILU_VAULT_KEY_FILE = "/absolute/path/mailu-mcp/secrets/mailu-vault.key", STATE_FILE = "/absolute/path/mailu-mcp/data/mailu.vault", STATE_KEY_FILE = "/absolute/path/mailu-mcp/secrets/mailu-vault.key", STORAGE_BACKEND = "encrypted_file", MAILBOX_SECRET_DIR = "/absolute/path/mailu-mcp/secrets/mailbox-secrets", ATTACHMENTS_DIR = "/absolute/path/mailu-mcp/data/attachments", APPROVAL_PUBLIC_KEY_FILE = "/absolute/path/mailu-mcp/secrets/approval-public.pem" }
+startup_timeout_sec = 15
+tool_timeout_sec = 120
+default_tools_approval_mode = "writes"
+
+[mcp_servers.mailu.tools.send_draft]
+approval_mode = "prompt"
+
+[mcp_servers.mailu.tools.delete_email]
+approval_mode = "prompt"
+
+# The server reads data/mailu.vault and secrets/mailu-vault.key relative to cwd.
+# Docker alternative: replace command, args and cwd in the table above.
+# command = "docker"
+# args = ["compose", "-f", "/absolute/path/mailu-mcp/docker-compose.yml", "run", "--rm", "--no-deps", "-T", "mailu-mcp"]
+# cwd = "/absolute/path/mailu-mcp"
+# Do not add -t or use npm start as the stdio command: npm prints to stdout.
+
+# Plain docker run -i alternative, using the volumes initialized by Compose:
+# command = "docker"
+# args = ["run", "--rm", "-i", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--tmpfs=/tmp", "-e", "STORAGE_BACKEND=encrypted_file", "-e", "STATE_FILE=/data/mailu.vault", "-e", "STATE_KEY_FILE=/run/secrets/mailu-vault.key", "-e", "MAILU_VAULT_FILE=/data/mailu.vault", "-e", "MAILU_VAULT_KEY_FILE=/run/secrets/mailu-vault.key", "-e", "ATTACHMENTS_DIR=/attachments", "-e", "APPROVAL_PUBLIC_KEY_FILE=/run/secrets/approval-public.pem", "-v", "mailu-mcp-data:/data", "-v", "mailu-mcp-attachments:/attachments", "--mount", "type=bind,src=/absolute/path/mailu-mcp/secrets,dst=/run/secrets,readonly", "mailu-mcp:local"]

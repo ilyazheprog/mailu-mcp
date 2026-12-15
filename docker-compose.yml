@@ -1,0 +1,38 @@
+services:
+  mailu-mcp:
+    build: .
+    image: mailu-mcp:local
+    stdin_open: true
+    tty: false
+    # This is a stdio application: use compose run --rm -T, not up -d.
+    environment:
+      STORAGE_BACKEND: encrypted_file
+      STATE_FILE: /data/mailu.vault
+      STATE_KEY_FILE: /run/secrets/vault_key
+      MAILU_VAULT_FILE: /data/mailu.vault
+      MAILU_VAULT_KEY_FILE: /run/secrets/vault_key
+      ATTACHMENTS_DIR: /attachments
+      APPROVAL_PUBLIC_KEY_FILE: /run/secrets/approval_public_key
+    secrets:
+      - vault_key
+      - approval_public_key
+    volumes:
+      - mailu-mcp-data:/data
+      - mailu-mcp-attachments:/attachments
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 40s
+    # No public ports and no connection to the Mailu Compose stack are needed.
+secrets:
+  vault_key:
+    file: ./secrets/mailu-vault.key
+  approval_public_key:
+    file: ./secrets/approval-public.pem
+volumes:
+  mailu-mcp-data:
+    name: mailu-mcp-data
+  mailu-mcp-attachments:
+    name: mailu-mcp-attachments

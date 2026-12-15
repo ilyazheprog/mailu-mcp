@@ -1,0 +1,38 @@
+{
+  "name": "mailu-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local, approval-enforced MCP mailbox management for existing Mailu installations",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/src/main.js",
+    "check": "tsc --noEmit",
+    "format": "prettier --write src test package.json tsconfig.json docs/*.md README.md SECURITY.md README.ru.md",
+    "format:check": "prettier --check src test package.json tsconfig.json docs/*.md README.md SECURITY.md README.ru.md",
+    "test": "npm run build && node --test --test-reporter=tap --experimental-test-isolation=none dist/test/*.test.js && python3 -m unittest discover -s test -p '*_test.py'",
+    "reviewer": "node dist/src/reviewer.js",
+    "lint": "biome lint --diagnostic-level=warn --error-on-warnings src test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "nodemailer": "10.6.7",
+    "parse5": "7.3.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "22.18.6",
+    "@types/nodemailer": "7.0.12",
+    "prettier": "3.6.2",
+    "typescript": "6.0.3"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ilyazheprog/mailu-mcp.git"
+  }
+}
