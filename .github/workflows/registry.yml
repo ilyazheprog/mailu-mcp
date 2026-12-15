@@ -1,0 +1,37 @@
+name: MCP Registry
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    if: github.repository == 'ilyazheprog/mailu-mcp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the public release against server.json
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version server.json)
+          test "$version" = "$(jq -er .version manifest.json)"
+          test "$version" = "$(jq -er .version package.json)"
+          url=$(jq -er '.packages[0].identifier' server.json)
+          test "$url" = "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/mailu-mcp-$version.mcpb"
+          curl -fsSL --retry 3 "$url" -o release.mcpb
+          echo "$(jq -er '.packages[0].fileSha256' server.json)  release.mcpb" | sha256sum --check
+      - name: Verify publisher and validate metadata
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/modelcontextprotocol/registry/releases/download/v1.8.31/mcp-publisher_linux_amd64.tar.gz -o publisher.tgz
+          echo 'ad97f2a32da996c6844e8c3d2b93973a6b1970cb5353cf902c94f7283877c88f  publisher.tgz' | sha256sum --check
+          tar -xzf publisher.tgz mcp-publisher
+          ./mcp-publisher validate server.json
+      - name: Publish with GitHub OIDC
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

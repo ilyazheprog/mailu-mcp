@@ -7,6 +7,9 @@ COPY test ./test
 RUN npm run build && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM node:24-trixie-slim AS runtime
+LABEL io.modelcontextprotocol.server.name="io.github.ilyazheprog/mailu-mcp" \
+    org.opencontainers.image.source="https://github.com/ilyazheprog/mailu-mcp" \
+    org.opencontainers.image.licenses="MIT"
 RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ilyazheprog/mailu-mcp",
+  "title": "Mailu MCP",
+  "description": "Search Mailu and draft replies. Sending and deleting require a human signature. Linux, Python 3.12+.",
+  "repository": {
+    "url": "https://github.com/ilyazheprog/mailu-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://ilyazheprog.com/en/cases/mailu-mcp",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/ilyazheprog/mailu-mcp/releases/download/v0.1.0/mailu-mcp-0.1.0.mcpb",
+      "fileSha256": "354e25e4595af258cd569f20a0e4c720f3905d6068a8997b7b151c992afbe410",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

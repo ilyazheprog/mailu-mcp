@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Requires the mcpb CLI on PATH. The staging tree is created from an allowlist.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+version=$(node -p "require('./package.json').version")
+test "$version" = "$(node -p "require('./manifest.json').version")"
+mcpb validate manifest.json
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+mkdir -p artifacts
+output="$PWD/artifacts/mailu-mcp-$version.mcpb"
+test ! -e "$output"
+stage=$(mktemp -d)
+mkdir -p "$stage/dist/src" "$stage/python" "$stage/migrations"
+cp manifest.json package.json package-lock.json LICENSE SECURITY.md "$stage/"
+cp python/imap_worker.py "$stage/python/"
+cp migrations/001_initial.sql "$stage/migrations/"
+for source in src/*.ts; do
+  cp "dist/${source%.ts}.js" "$stage/dist/src/"
+done
+(
+  cd "$stage"
+  npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+  mcpb pack . "$output"
+)
+sha256sum "$output"

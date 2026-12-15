@@ -1,7 +1,6 @@
 {
   "name": "mailu-mcp",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "Local, approval-enforced MCP mailbox management for existing Mailu installations",
   "engines": {
@@ -15,7 +14,8 @@
     "format:check": "prettier --check src test package.json tsconfig.json docs/*.md README.md SECURITY.md README.ru.md",
     "test": "npm run build && node --test --test-reporter=tap --experimental-test-isolation=none dist/test/*.test.js && python3 -m unittest discover -s test -p '*_test.py'",
     "reviewer": "node dist/src/reviewer.js",
-    "lint": "biome lint --diagnostic-level=warn --error-on-warnings src test"
+    "lint": "biome lint --diagnostic-level=warn --error-on-warnings src test",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
@@ -34,5 +34,23 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ilyazheprog/mailu-mcp.git"
-  }
+  },
+  "bin": {
+    "mailu-mcp": "dist/src/main.js",
+    "mailu-review": "dist/src/reviewer.js"
+  },
+  "mcpName": "io.github.ilyazheprog/mailu-mcp",
+  "files": [
+    "dist/src/*.js",
+    "python/imap_worker.py",
+    "migrations/*.sql",
+    "docs/*.md",
+    "SECURITY.md",
+    "README.ru.md",
+    "examples/codex-config.toml",
+    "LICENSE",
+    "CHANGELOG.md",
+    "docs/*.gif"
+  ],
+  "private": true
 }

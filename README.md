@@ -10,6 +10,10 @@ Give an MCP client access to an existing Mailu mailbox over local stdio. Search 
 
 The server reads mail over IMAP, groups messages by their headers and saves the draft locally. It also tries to sync the draft to the mailbox. You can inspect the output in your client before deciding whether to send it.
 
+[Try the interactive inbox](https://ilyazheprog.com/en/cases/mailu-mcp#demo) · [Download a release](https://github.com/ilyazheprog/mailu-mcp/releases/latest) · [Changelog](CHANGELOG.md)
+
+[![Simulation of a meeting reply. An edit invalidates the first signature and blocks submission until a new review.](docs/approval.gif)](https://ilyazheprog.com/en/cases/mailu-mcp#demo)
+
 ## What happens when you send
 
 1. Request a review. Check To, Cc, Bcc, body text, HTML, attachments and prior contact warnings.

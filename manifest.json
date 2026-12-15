@@ -1,0 +1,31 @@
+{
+  "manifest_version": "0.3",
+  "name": "mailu-mcp",
+  "display_name": "Mailu MCP",
+  "version": "0.1.0",
+  "description": "Read mail and draft replies on Linux. Sending and deleting require human signatures. Requires Python 3.12+.",
+  "author": { "name": "Ilya Zhenetskij", "url": "https://ilyazheprog.com/en" },
+  "repository": { "type": "git", "url": "https://github.com/ilyazheprog/mailu-mcp.git" },
+  "documentation": "https://github.com/ilyazheprog/mailu-mcp/blob/main/docs/SETUP.md",
+  "license": "MIT",
+  "compatibility": {
+    "platforms": ["linux"],
+    "runtimes": { "node": ">=22.16.0", "python": ">=3.12" }
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "dist/src/main.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/src/main.js"],
+      "env": {
+        "MAILU_VAULT_FILE": "${HOME}/.local/share/mailu-mcp/data/mailu.vault",
+        "MAILU_VAULT_KEY_FILE": "${HOME}/.local/share/mailu-mcp/secrets/mailu-vault.key",
+        "MAILBOX_SECRET_DIR": "${HOME}/.local/share/mailu-mcp/secrets/mailbox-secrets",
+        "APPROVAL_PUBLIC_KEY_FILE": "${HOME}/.local/share/mailu-mcp/secrets/approval-public.pem",
+        "ATTACHMENTS_DIR": "${HOME}/.local/share/mailu-mcp/data/attachments",
+        "STORAGE_BACKEND": "encrypted_file"
+      }
+    }
+  }
+}

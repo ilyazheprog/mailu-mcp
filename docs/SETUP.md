@@ -162,3 +162,18 @@ node dist/src/main.js unblock contact@example.com
 Searches are bounded by `MAX_SCAN_MESSAGES`; results report `complete`, `scanned`, `skipped`, and `next_offset`. Sending is blocked when its targeted preflight is incomplete. Large mailbox-wide thread/history scans can be incomplete and must not be treated as proof that no reply exists. A normal single-folder page fetches only that page. UIDs are scoped to folder and UIDVALIDITY; mutating tools require the latter to avoid acting on reused UIDs.
 
 See [tool examples](TOOLS.md), [security](../SECURITY.md), and [validation and deferred work](VALIDATION.md).
+
+## Installing a release bundle on Linux
+
+Download the MCPB file and SHA256SUMS from the same [release](https://github.com/ilyazheprog/mailu-mcp/releases). Check the digest with `sha256sum --check --ignore-missing SHA256SUMS`. You can also compare it with `fileSha256` in the tagged server.json. Install the bundle with a compatible MCP client that resolves `${HOME}` and `${__dirname}`. Node.js 22.16+ and Python 3.12+ must be on its PATH.
+
+The bundle uses `~/.local/share/mailu-mcp` as its state directory. To provision a test profile in a separate terminal, use the absolute path to the installed bundle or your built checkout.
+
+```bash
+umask 077
+mkdir -p "$HOME/.local/share/mailu-mcp"
+cd "$HOME/.local/share/mailu-mcp"
+node /absolute/path/to/mailu-mcp/dist/src/main.js mailbox add work
+```
+
+Restart the MCP client, confirm the active profile and run `test_connection`. Keep the signing key on a separate reviewer system. Protect both the installation and the state directory from unrestricted assistant shell access. Use only one server process per vault.

@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { generateKeyPairSync, createPrivateKey } from "node:crypto";
 import { readFile, writeFile, lstat, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
