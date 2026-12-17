@@ -51,4 +51,6 @@ Downloaded attachments and review files live outside the encrypted vault. Protec
 
 This independent project is in early development. Review the [deployment checks and limitations](docs/VALIDATION.md) before relying on it. See the [operator guide](docs/SETUP.md) for Docker, key setup, recovery and attachment handling.
 
+[![Mailu MCP server](https://mcprush.com/badge/ilyazheprog-mailu-mcp/card.svg)](https://mcprush.com/to/ilyazheprog-mailu-mcp?ref=badge)
+
 [MIT license](LICENSE) · [Ilya Zhenetskij](https://ilyazheprog.com/en)

@@ -45,4 +45,6 @@ node dist/src/main.js mailbox list
 
 Проект независимый и находится на ранней стадии разработки. [Руководство](docs/SETUP.md) описывает Docker, установку ключей и восстановление после сбоев. [Список проверок и ограничений](docs/VALIDATION.md) поможет подготовиться к запуску.
 
+[![Mailu MCP на Mcprush](https://mcprush.com/badge/ilyazheprog-mailu-mcp/card.svg)](https://mcprush.com/to/ilyazheprog-mailu-mcp?ref=badge)
+
 [Лицензия MIT](LICENSE) · [Илья Женецкий](https://ilyazheprog.com)
