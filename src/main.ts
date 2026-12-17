@@ -205,7 +205,7 @@ async function main() {
   const storage: StorageLike =
     config.storageBackend === "encrypted_file"
       ? new FileStorage(
-          openVault(config.statePath, config.stateKeyFile),
+          EncryptedVault.initialize(config.statePath, config.stateKeyFile),
           config.mailboxScope,
         )
       : new (await import("./storage.js")).Storage(config.databasePath);
@@ -276,19 +276,6 @@ async function serve(service?: MailService, readOnly = false) {
         mailbox_configured: Boolean(service),
       }) + "\n",
     );
-}
-function openVault(path: string, keyFile: string): EncryptedVault {
-  try {
-    return new EncryptedVault(path, keyFile);
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      "code" in error &&
-      (error as { code?: string }).code === "VAULT_NOT_INITIALIZED"
-    )
-      return EncryptedVault.initialize(path, keyFile);
-    throw error;
-  }
 }
 main().catch((error) => {
   process.stderr.write(

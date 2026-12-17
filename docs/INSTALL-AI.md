@@ -31,7 +31,7 @@ gh attestation verify "$file" -R "$repo" --source-digest "$commit" \
   --source-ref refs/heads/main --signer-workflow "$repo/.github/workflows/registry.yml"
 unzip -q "$file" -d "$tag"
 test "$(jq -er .version "$tag/manifest.json")" = "$version"
-mkdir state
+mkdir state state/data state/secrets
 printf 'Program: %s\nWorking directory: %s\n' "$base/$tag/dist/src/main.js" "$base/state"
 ```
 
