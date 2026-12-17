@@ -10,6 +10,8 @@ mcpb validate manifest.json
 mkdir -p artifacts
 output="$PWD/artifacts/mailu-mcp-$version.mcpb"
 test ! -e "$output"
+npm sbom --omit=dev --sbom-format=cyclonedx > artifacts/sbom.cdx.json
+jq -e --arg version "$version" '.bomFormat=="CycloneDX" and .metadata.component.version==$version and (.components | length > 0)' artifacts/sbom.cdx.json
 stage=$(mktemp -d)
 mkdir -p "$stage/dist/src" "$stage/python" "$stage/migrations"
 cp manifest.json package.json package-lock.json LICENSE SECURITY.md "$stage/"

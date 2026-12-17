@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="216" viewBox="0 0 1000 216" role="img" aria-labelledby="name">
+  <title id="name">Mailu MCP</title>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".3"><stop stop-color="#0d1933"/><stop offset="1" stop-color="#193356"/></linearGradient>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1" fill="#7193bb" opacity=".34"/></pattern>
+  </defs>
+  <rect width="1000" height="216" rx="22" fill="url(#sky)"/>
+  <rect width="1000" height="216" rx="22" fill="url(#grid)"/>
+  <g font-family="DejaVu Sans, sans-serif">
+    <text x="54" y="115" font-weight="bold" font-size="78" fill="#f3f6ff">Mailu <tspan fill="#67e8cf">MCP</tspan></text>
+    <text x="60" y="161" font-family="monospace" font-size="20" letter-spacing="3" fill="#c1d5ee">IMAP  /  SMTP  /  STDIO</text>
+  </g>
+  <path d="M512 110h92l47-47h94m-190 85h78l38-38h298M809 167h89l41-41" fill="none" stroke="#548db0" stroke-width="3" stroke-dasharray="6 8"/>
+  <g fill="#67e8cf"><circle cx="512" cy="110" r="6"/><circle cx="555" cy="148" r="6"/><circle cx="970" cy="110" r="6"/></g>
+  <g transform="translate(672 51) rotate(-6 94 58)" stroke="#0f2340" stroke-width="5" stroke-linejoin="round">
+    <rect x="4" y="8" width="188" height="120" rx="13" fill="#09152c"/>
+    <rect width="188" height="120" rx="13" fill="#b9ddfa"/>
+    <path d="M4 114l90-71 90 71" fill="#deedff"/>
+    <path d="M4 6l83 66q7 6 14 0l83-66" fill="#fff"/>
+  </g>
+  <path d="M851 99l41 14v25q0 32-41 51-41-19-41-51v-25Z" stroke="#0d213d" stroke-width="6" fill="#67e8cf"/>
+  <path d="M833 140l13 13 24-28" fill="none" stroke="#103046" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

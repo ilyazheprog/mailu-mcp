@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { diagnose } from "./doctor.js";
 import { version } from "./version.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { loadConfig } from "./config.js";
@@ -43,8 +44,8 @@ async function askSecret(question: string): Promise<string> {
     throw new Error(
       "Mailbox password entry requires a local operator terminal.",
     );
-  process.stdout.write(`${question}: `);
   process.stdin.setRawMode(true);
+  process.stdout.write(`${question}: `);
   process.stdin.resume();
   process.stdin.setEncoding("utf8");
   return new Promise((resolve, reject) => {
@@ -192,10 +193,19 @@ async function main() {
     return;
   }
   const config = loadConfig();
+  if (process.argv[2] === "doctor") {
+    const report = await diagnose(
+      new PythonMailGateway(config),
+      new SMTPSender(config),
+    );
+    process.stdout.write(JSON.stringify(report) + "\n");
+    if (!report.ok) process.exitCode = 1;
+    return;
+  }
   const storage: StorageLike =
     config.storageBackend === "encrypted_file"
       ? new FileStorage(
-          openVault(config.statePath, config.stateKeyFile),
+          EncryptedVault.initialize(config.statePath, config.stateKeyFile),
           config.mailboxScope,
         )
       : new (await import("./storage.js")).Storage(config.databasePath);
@@ -224,12 +234,13 @@ async function main() {
     storage.close();
     return;
   }
-  if (process.argv[2]) throw new Error("Unknown command");
-  await serve(service);
+  const readOnly = process.argv[2] === "--read-only";
+  if (process.argv[2] && !readOnly) throw new Error("Unknown command");
+  await serve(service, readOnly);
 }
 
-async function serve(service?: MailService) {
-  const { server, drain } = createServer(service);
+async function serve(service?: MailService, readOnly = false) {
+  const { server, drain } = createServer(service, undefined, readOnly);
   let stopped = false;
   async function stop() {
     if (stopped) return;
@@ -261,22 +272,10 @@ async function serve(service?: MailService) {
         level: "info",
         event: "mcp_started",
         version,
+        read_only: readOnly,
         mailbox_configured: Boolean(service),
       }) + "\n",
     );
-}
-function openVault(path: string, keyFile: string): EncryptedVault {
-  try {
-    return new EncryptedVault(path, keyFile);
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      "code" in error &&
-      (error as { code?: string }).code === "VAULT_NOT_INITIALIZED"
-    )
-      return EncryptedVault.initialize(path, keyFile);
-    throw error;
-  }
 }
 main().catch((error) => {
   process.stderr.write(
