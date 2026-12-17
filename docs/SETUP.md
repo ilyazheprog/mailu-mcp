@@ -165,7 +165,7 @@ See [tool examples](TOOLS.md), [security](../SECURITY.md), and [validation and d
 
 ## Installing a release bundle on Linux
 
-Download the MCPB file and SHA256SUMS from the same [release](https://github.com/ilyazheprog/mailu-mcp/releases). Check the digest with `sha256sum --check --ignore-missing SHA256SUMS`. You can also compare it with `fileSha256` in the tagged server.json. Install the bundle with a compatible MCP client that resolves `${HOME}` and `${__dirname}`. Node.js 22.16+ and Python 3.12+ must be on its PATH.
+Download the MCPB file and SHA256SUMS from the same [release](https://github.com/ilyazheprog/mailu-mcp/releases). Check the digest with `sha256sum --check --ignore-missing SHA256SUMS`. You can also compare it with `fileSha256` in the server.json release asset (for v0.1.1 and earlier, use the tagged server.json). Install the bundle with a compatible MCP client that resolves `${HOME}` and `${__dirname}`. Node.js 22.16+ and Python 3.12+ must be on its PATH.
 
 The bundle uses `~/.local/share/mailu-mcp` as its state directory. To provision a test profile in a separate terminal, use the absolute path to the installed bundle or your built checkout.
 
@@ -177,3 +177,11 @@ node /absolute/path/to/mailu-mcp/dist/src/main.js mailbox add work
 ```
 
 Restart the MCP client, confirm the active profile and run `test_connection`. Keep the signing key on a separate reviewer system. Protect both the installation and the state directory from unrestricted assistant shell access. Use only one server process per vault.
+
+## Maintainer releases
+
+Use Conventional Commits for the final commit on main (including squash titles). A `fix:` bumps the patch version and a `feat:` bumps the minor version. Release Please maintains a release PR with the changelog and versions. Review that PR and merge it after the required checks pass. Keep the release PR title and labels intact.
+
+The merge creates a GitHub release. The workflow builds the tagged MCPB, generates server.json from server.template.json with the final SHA-256, uploads all three assets and verifies the public downloads before publishing through GitHub OIDC. The release page can appear before uploads finish.
+
+If publication fails, rerun failed jobs. A manual MCP Registry run on main requires HEAD to match the release tag. Existing assets are never overwritten. Inspect partial uploads before retrying. Never rebuild a published version to change its contents.

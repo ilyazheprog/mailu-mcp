@@ -1,0 +1,51 @@
+name: Release Please
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: mailu-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'ilyazheprog/mailu-mcp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    outputs:
+      created: ${{ steps.please.outputs.release_created }}
+      sha: ${{ steps.please.outputs.sha }}
+      tag: ${{ steps.please.outputs.tag_name }}
+    steps:
+      - id: please
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+      - name: Dispatch required checks on the bot branch
+        if: steps.please.outputs.prs_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRS: ${{ steps.please.outputs.prs }}
+        run: |
+          set -euo pipefail
+          number=$(jq -er '.[0].number' <<< "$PRS")
+          branch=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq .head.ref)
+          [[ "$branch" == release-please--* ]]
+          for workflow in ci.yml codeql.yml; do
+            gh workflow run "$workflow" -R "$GITHUB_REPOSITORY" --ref "$branch"
+          done
+
+  publish:
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/registry.yml
+    with:
+      sha: ${{ needs.release.outputs.sha }}
+      tag: ${{ needs.release.outputs.tag }}
