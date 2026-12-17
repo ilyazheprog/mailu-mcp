@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "mailu-mcp",
   "display_name": "Mailu MCP",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Read mail and draft replies on Linux. Sending and deleting require human signatures. Requires Python 3.12+.",
   "author": {
     "name": "Ilya Zhenetskij",

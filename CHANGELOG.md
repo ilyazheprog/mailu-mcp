@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/ilyazheprog/mailu-mcp/compare/v0.1.1...v0.1.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* derive registry checksums from release bundles and automate releases ([#11](https://github.com/ilyazheprog/mailu-mcp/issues/11)) ([bac7ad6](https://github.com/ilyazheprog/mailu-mcp/commit/bac7ad6fc0619dd983fefde78b2982652df67b59))
+
 ## 0.1.1 — 2026-12-18
 
 - Preserve HTTP and HTTPS links in outgoing HTML drafts and generated plain text. Incoming HTML still loses all attributes.
