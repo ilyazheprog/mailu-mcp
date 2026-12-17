@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/ilyazheprog/mailu-mcp/compare/v0.2.0...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* configure mailbox deletion, optional unsigned actions and per-connection limits ([#18](https://github.com/ilyazheprog/mailu-mcp/issues/18)) ([98f4781](https://github.com/ilyazheprog/mailu-mcp/commit/98f47812a7e920e9a24d72728593ace354dc24ee))
+
 ## [0.2.0](https://github.com/ilyazheprog/mailu-mcp/compare/v0.1.3...v0.2.0) (2026-12-17)
 
 
