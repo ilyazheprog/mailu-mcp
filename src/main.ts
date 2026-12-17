@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { version } from "./version.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { loadConfig } from "./config.js";
 import type { StorageLike } from "./storage.js";
@@ -259,7 +260,7 @@ async function serve(service?: MailService) {
       JSON.stringify({
         level: "info",
         event: "mcp_started",
-        version: "0.1.1",
+        version,
         mailbox_configured: Boolean(service),
       }) + "\n",
     );

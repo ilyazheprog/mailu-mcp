@@ -23,4 +23,5 @@ done
   npm ci --omit=dev --ignore-scripts --no-audit --no-fund
   mcpb pack . "$output"
 )
-sha256sum "$output"
+bash scripts/metadata.sh
+cat artifacts/SHA256SUMS

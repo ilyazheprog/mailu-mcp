@@ -1,29 +1,84 @@
 name: MCP Registry
 on:
+  workflow_call:
+    inputs:
+      sha:
+        type: string
+        required: true
+      tag:
+        type: string
+        required: true
   workflow_dispatch:
-permissions:
-  contents: read
-  id-token: write
-
+permissions: {}
 jobs:
-  publish:
+  bundle:
     if: github.repository == 'ilyazheprog/mailu-mcp' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ inputs.sha || github.sha }}
           persist-credentials: false
-      - name: Verify the public release against server.json
+          fetch-tags: true
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - name: Check release target and existing assets
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          version=$(jq -er .version server.json)
-          test "$version" = "$(jq -er .version manifest.json)"
-          test "$version" = "$(jq -er .version package.json)"
-          url=$(jq -er '.packages[0].identifier' server.json)
-          test "$url" = "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/mailu-mcp-$version.mcpb"
-          curl -fsSL --retry 3 "$url" -o release.mcpb
-          echo "$(jq -er '.packages[0].fileSha256' server.json)  release.mcpb" | sha256sum --check
+          tag="v$(jq -er .version package.json)"
+          test "$tag" = "${EXPECTED:-$tag}"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$tag^{commit}")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          count=$(gh release view "$tag" --json assets --jq '.assets | length')
+          echo "assets=$count" >> "$GITHUB_OUTPUT"
+      - name: Build and attach the bundle once
+        if: steps.version.outputs.assets == '0'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts @anthropic-ai/mcpb@2.1.2
+          PATH="$RUNNER_TEMP/cli/node_modules/.bin:$PATH" bash scripts/pack.sh
+          git diff --exit-code -- manifest.json
+      - name: Upload without overwriting existing assets
+        if: steps.version.outputs.assets == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release upload "$TAG" artifacts/*.mcpb artifacts/SHA256SUMS artifacts/server.json
+
+  publish:
+    needs: bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Verify public assets and registry metadata
+        env:
+          TAG: ${{ needs.bundle.outputs.tag }}
+        run: |
+          set -euo pipefail
+          version=${TAG#v}
+          file="mailu-mcp-$version.mcpb"
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          for asset in server.json SHA256SUMS "$file"; do
+            curl -fsSL --retry 4 --retry-all-errors "$base/$asset" -o "$asset"
+          done
+          test "$version" = "$(jq -er .version server.json)"
+          test "$(jq -er .name server.json)" = "io.github.ilyazheprog/mailu-mcp"
+          test "$(jq -er '.packages[0].identifier' server.json)" = "$base/$file"
+          test "$(sha256sum "$file")" = "$(cat SHA256SUMS)"
+          test "$(sha256sum "$file" | cut -d' ' -f1)" = "$(jq -er '.packages[0].fileSha256' server.json)"
       - name: Verify publisher and validate metadata
         run: |
           set -euo pipefail

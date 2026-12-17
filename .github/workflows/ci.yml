@@ -1,5 +1,5 @@
 name: CI
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 
@@ -34,6 +34,12 @@ jobs:
           npm test | tee "$RUNNER_TEMP/results"
           if grep -Eq '(^# skipped [1-9]|# SKIP)' "$RUNNER_TEMP/results"; then exit 1; fi
       - run: npm audit --audit-level=high
+      - name: Verify release bundle and metadata
+        if: matrix.node == 22
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts @anthropic-ai/mcpb@2.1.2
+          PATH="$RUNNER_TEMP/cli/node_modules/.bin:$PATH" bash scripts/pack.sh
+          git diff --exit-code -- manifest.json
   container:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
