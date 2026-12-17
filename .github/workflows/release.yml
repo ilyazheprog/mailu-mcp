@@ -45,6 +45,7 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      attestations: write
     uses: ./.github/workflows/registry.yml
     with:
       sha: ${{ needs.release.outputs.sha }}

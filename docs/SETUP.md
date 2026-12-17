@@ -185,3 +185,18 @@ Use Conventional Commits for the final commit on main (including squash titles).
 The merge creates a GitHub release. The workflow builds the tagged MCPB, generates server.json from server.template.json with the final SHA-256, uploads all three assets and verifies the public downloads before publishing through GitHub OIDC. The release page can appear before uploads finish.
 
 If publication fails, rerun failed jobs. A manual MCP Registry run on main requires HEAD to match the release tag. Existing assets are never overwritten. Inspect partial uploads before retrying. Never rebuild a published version to change its contents.
+
+### Verify build provenance
+
+Starting with v0.1.3, verify the downloaded MCPB against the GitHub Actions build before installing. From a clone with the release tag fetched, run the following with GitHub CLI. Replace the version with the one you downloaded.
+
+```bash
+version=0.1.3
+gh attestation verify "mailu-mcp-$version.mcpb" \
+  --repo ilyazheprog/mailu-mcp \
+  --source-digest "$(git rev-parse "refs/tags/v$version^{commit}")" \
+  --source-ref refs/heads/main \
+  --signer-workflow ilyazheprog/mailu-mcp/.github/workflows/registry.yml
+```
+
+A successful check ties those bytes to the release commit and build workflow. It does not evaluate the safety of the tools. Earlier bundles only have checksums.
