@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/ilyazheprog/mailu-mcp/compare/v0.1.2...v0.1.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* attest MCPB builds and verify provenance before registry publication ([#13](https://github.com/ilyazheprog/mailu-mcp/issues/13)) ([ac5248e](https://github.com/ilyazheprog/mailu-mcp/commit/ac5248e24402cb1426d7a8eeb47dad3186178bd3))
+
 ## [0.1.2](https://github.com/ilyazheprog/mailu-mcp/compare/v0.1.1...v0.1.2) (2026-12-17)
 
 
