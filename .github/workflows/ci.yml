@@ -24,6 +24,8 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit
       - run: npm run check
       - run: npm run manifest:check
+      - name: Check MCP Registry description length
+        run: jq -e '.description | type == "string" and (length > 0 and length <= 100)' server.template.json
       - run: npm run lint
       - run: npm run format:check
       - run: python -m pip install ruff==0.17.7 coverage==7.10.7
