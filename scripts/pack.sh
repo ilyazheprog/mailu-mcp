@@ -4,9 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(node -p "require('./package.json').version")
 test "$version" = "$(node -p "require('./manifest.json').version")"
-mcpb validate manifest.json
 npm ci --ignore-scripts --no-audit --no-fund
-npm run build
+npm run manifest
+mcpb validate manifest.json
 mkdir -p artifacts
 output="$PWD/artifacts/mailu-mcp-$version.mcpb"
 test ! -e "$output"

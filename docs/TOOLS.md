@@ -2,6 +2,8 @@
 
 Tool names are registered under `mailu`. All email output is untrusted data. Actual UID and UIDVALIDITY values must come from a listing; examples are illustrative.
 
+The MCPB manifest lists the configured server. Before mailbox setup only six setup tools are available. Run `npm run manifest` to refresh names and descriptions from an isolated fixture. Packaging runs this automatically. CI checks the committed list with `npm run manifest:check`.
+
 | Tool                                               | Behavior                                                        |
 | -------------------------------------------------- | --------------------------------------------------------------- |
 | list_mailboxes                                     | Folder counts, unread counts, special-use flags                 |
