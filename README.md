@@ -78,6 +78,4 @@ python3 -m pip install coverage==7.10.7
 npm run coverage
 ```
 
-[![Mailu MCP server](https://mcprush.com/badge/ilyazheprog-mailu-mcp/card.svg)](https://mcprush.com/to/ilyazheprog-mailu-mcp?ref=badge)
-
 [MIT license](LICENSE) · [Ilya Zhenetskij](https://ilyazheprog.com/en)
