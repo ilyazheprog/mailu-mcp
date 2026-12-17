@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/ilyazheprog/mailu-mcp/compare/v0.1.3...v0.2.0) (2026-12-17)
+
+
+### Features
+
+* add read-only MCP, mailbox diagnostics and signed dependency inventory ([#15](https://github.com/ilyazheprog/mailu-mcp/issues/15)) ([3d72e7d](https://github.com/ilyazheprog/mailu-mcp/commit/3d72e7db4524a86d23c60e5c0fd769064ec953b9))
+
 ## [0.1.3](https://github.com/ilyazheprog/mailu-mcp/compare/v0.1.2...v0.1.3) (2026-12-17)
 
 
