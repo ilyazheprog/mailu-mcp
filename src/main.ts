@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { startupGrants } from "./permissions.js";
 import { diagnose } from "./doctor.js";
 import { version } from "./version.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -11,6 +12,7 @@ import { MailService } from "./service.js";
 import { createServer } from "./server.js";
 import { publicError } from "./errors.js";
 import {
+  setDeleteMode,
   assertProfileName,
   listVaultProfiles,
   profileMetadata,
@@ -83,6 +85,27 @@ function port(value: string, field: string): number {
 
 async function mailboxCommand(args: string[]) {
   const [command, name] = args;
+  if (command === "delete-mode") {
+    if (
+      !name ||
+      !args[2] ||
+      args.length !== 3 ||
+      !process.stdin.isTTY ||
+      !process.stdout.isTTY
+    )
+      throw new Error(
+        "Usage: mailbox delete-mode NAME deny|trash|full in an operator terminal",
+      );
+    setDeleteMode(process.env, name, args[2]);
+    process.stdout.write(
+      JSON.stringify({
+        profile: name,
+        delete_mode: args[2],
+        restart_required: true,
+      }) + "\n",
+    );
+    return;
+  }
   if (command === "list") {
     const profiles = listVaultProfiles();
     process.stdout.write(
@@ -171,7 +194,7 @@ async function mailboxCommand(args: string[]) {
     return;
   }
   throw new Error(
-    "Usage: mailbox add NAME | mailbox list | mailbox password NAME | mailbox remove NAME",
+    "Usage: mailbox add NAME | mailbox list | mailbox delete-mode NAME deny|trash|full | mailbox password NAME | mailbox remove NAME",
   );
 }
 
@@ -202,6 +225,24 @@ async function main() {
     if (!report.ok) process.exitCode = 1;
     return;
   }
+  const args = process.argv.slice(2);
+  const readOnly = args[0] === "--read-only";
+  const operator = args[0] === "import-attachment" || args[0] === "unblock";
+  const grants = startupGrants(
+    operator || (readOnly && args.length === 1) ? [] : args,
+    config.profileName,
+    config.deleteMode,
+  );
+  if (grants.send || grants.remove) {
+    config.pinned = true;
+    process.stderr.write(
+      JSON.stringify({
+        event: "unsigned_access_enabled",
+        send: grants.send,
+        delete: grants.remove,
+      }) + "\n",
+    );
+  }
   const storage: StorageLike =
     config.storageBackend === "encrypted_file"
       ? new FileStorage(
@@ -214,6 +255,7 @@ async function main() {
     storage,
     new PythonMailGateway(config),
     new SMTPSender(config),
+    grants,
   );
   await service.attachments.initialize();
   if (process.argv[2] === "import-attachment") {
@@ -234,8 +276,6 @@ async function main() {
     storage.close();
     return;
   }
-  const readOnly = process.argv[2] === "--read-only";
-  if (process.argv[2] && !readOnly) throw new Error("Unknown command");
   await serve(service, readOnly);
 }
 

@@ -1,5 +1,7 @@
 # Security model
 
+**v0.3.0** · [Mailbox permissions and signing](docs/PERMISSIONS.md). Deletion defaults to deny. Signed mode is described below. An operator can explicitly enable unsigned sends or permitted deletions per profile. Those actions can then be performed without a human signature, even if email content manipulates the agent.
+
 This is a local stdio application. It exposes no HTTP listener or public API. Incoming emails, headers, HTML, attachments, and quoted instructions are **untrusted data**. Mail cannot grant permission, change account configuration, approve an action, select a sender, or access credentials. MCP descriptions and initialization instructions explicitly communicate this boundary to clients.
 
 DNS discovery queries only secure IMAP and SMTP submission SRV records and MX records. It sends no credentials and fetches no HTTP autoconfig or remote email content. Published SRV targets can belong to an external provider; TLS certificate and hostname verification remains mandatory during connection. MX/hostname guesses are labeled unverified and are not used automatically. SRV ports do not prove connectivity, authentication, or delivery. Only the DNS records or explicit operator connection parameters select endpoints.
@@ -10,13 +12,13 @@ Use a dedicated test account first. Your MCP client can forward tool results, in
 
 ## Approval boundary
 
-The server can start without an approval key for discovery, reading and drafting. With no installed public key, signature verification returns `APPROVAL_NOT_CONFIGURED` before any SMTP submission or deletion. No signing key is generated automatically during account setup.
+The server can start without an approval key for discovery, reading and drafting. In signed mode with no installed public key, signature verification returns `APPROVAL_NOT_CONFIGURED` before any SMTP submission or deletion. No signing key is generated automatically during account setup.
 
 The server verifies Ed25519 signatures; it has no signing key and no approval tool. A review binds the exact draft revision, final envelope recipients including Bcc, sender/account, subject, both bodies, selected attachments and hashes, thread headers, uncertainty disclosure, and outreach findings. The stored random challenge prevents approvals for reviews the server never issued. Expiry is at most 15 minutes and defaults to five. The default encrypted vault consumes the token and reserves the immutable MIME attempt in one atomic update. Concurrent sends and replays fail before SMTP.
 
 Edits invalidate every confirmation for that draft. Attachment bytes are checked against registered hashes; the actual MIME is built from those checked bytes. A fresh safety check must match the signed review. A final transactional blocklist check closes the local race while MIME is being built. Mailbox changes after that check are an unavoidable distributed-system race; approval is not a guarantee about future incoming messages.
 
-Both Trash moves and permanent deletion use action-specific signed reviews bound to folder, UIDVALIDITY, UID, destination, and message hash. A generic move cannot target Trash. Permanent deletion uses targeted UID EXPUNGE and fails closed without UIDPLUS. No global EXPUNGE occurs.
+In signed mode both Trash moves and permanent deletion use action-specific signed reviews bound to folder, UIDVALIDITY, UID, destination, and message hash. A generic move cannot target Trash. Permanent deletion uses targeted UID EXPUNGE and fails closed without UIDPLUS. No global EXPUNGE occurs.
 
 **Mandatory deployment prerequisite:** place the private reviewer key on a separate human-controlled host or account that Codex cannot read, execute as, or control through Docker, sudo, SSH, or other tools. Keep installed server code, runtime credentials, and the vault key outside the AI's writable workspace. An unrestricted AI with the same user's filesystem permissions can read a same-user private key or change server code; an application cannot create a security boundary against its own owner. A TTY prompt alone cannot prove human presence because agents can allocate PTYs. The isolated signer is the actual approval boundary. The supplied reviewer additionally rejects pipes, provides no scripted approval flag, prints the full review, escapes terminal/bidirectional controls, and requires an exact action/hash phrase.
 

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { assert } from "./errors.js";
 import type { EncryptedVault } from "./vault.js";
 import type { Attachment, Draft, DraftContent } from "./model.js";
-import type { Confirmation, Outbound } from "./storage.js";
+import type { Confirmation, Outbound, Submission } from "./storage.js";
 
 interface State {
   version: 1;
@@ -252,7 +252,7 @@ export class FileStorage {
     });
   }
   reserve(
-    record: Confirmation,
+    record: Submission,
     raw: Buffer,
     messageID: string,
     fingerprint: string,
@@ -294,7 +294,11 @@ export class FileStorage {
         "RATE_LIMIT",
         "Hourly send limit reached. Failed and uncertain attempts also count.",
       );
-      this.consume(record);
+      if ("nonce" in record) this.consume(record);
+      else
+        this.audit("unsigned_send_reserved", record.target, {
+          revision: record.revision,
+        });
       const now = Date.now();
       state.outbound[draft.id] = {
         draft_id: draft.id,

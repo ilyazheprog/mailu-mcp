@@ -3,7 +3,7 @@
   "name": "mailu-mcp",
   "display_name": "Mailu MCP",
   "version": "0.2.0",
-  "description": "Read mail and draft replies on Linux. Sending and deleting require human signatures. Requires Python 3.12+.",
+  "description": "Read mail and draft replies on Linux. Signed sends by default. Per-mailbox deletion policy. Requires Python 3.12+.",
   "author": {
     "name": "Ilya Zhenetskij",
     "url": "https://ilyazheprog.com/en"
@@ -108,7 +108,7 @@
     },
     {
       "name": "send_draft",
-      "description": "Submit an already reviewed draft once. Requires the external human-signed confirmation token. Stale or reused tokens fail. SMTP uncertainty locks the draft. SMTP acceptance is not inbox delivery."
+      "description": "Submit a draft once with a human-signed token. Stale or reused tokens fail. SMTP uncertainty locks the draft. SMTP acceptance is not inbox delivery."
     },
     {
       "name": "reconcile_send",
@@ -136,7 +136,7 @@
     },
     {
       "name": "move_email",
-      "description": "Move an email to an existing folder. Trash moves require the deletion approval workflow. Without MOVE, uses COPY and targeted deletion. Never runs global EXPUNGE; pending_expunge is reported on servers without UIDPLUS."
+      "description": "Move an email to an existing folder. Trash moves must use delete_email and follow the profile policy. Without MOVE, uses COPY and targeted deletion. Never runs global EXPUNGE; pending_expunge is reported on servers without UIDPLUS."
     },
     {
       "name": "request_delete_confirmation",
@@ -144,7 +144,7 @@
     },
     {
       "name": "delete_email",
-      "description": "Move to Trash with explicit human-signed approval. permanent=true requires a separate permanent-deletion approval and UIDPLUS support. Cannot reuse a Trash token for permanent deletion."
+      "description": "A separate signed token is required for each deletion. Permanent deletion requires UIDPLUS."
     },
     {
       "name": "get_outreach_history",

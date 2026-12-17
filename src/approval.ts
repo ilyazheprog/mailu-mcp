@@ -102,7 +102,9 @@ export class Approvals {
       );
     }
     assert(
-      approval.action === action &&
+      typeof approval.nonce === "string" &&
+        approval.nonce.length > 0 &&
+        approval.action === action &&
         approval.target === target &&
         approval.revision === revision &&
         approval.snapshot_hash === hash(snapshot),

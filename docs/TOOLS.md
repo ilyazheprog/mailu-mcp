@@ -1,5 +1,7 @@
 # Tool examples
 
+**v0.3.0** · [Mailbox permissions and signing](PERMISSIONS.md). Deletion defaults to deny. Signed mode is described below. An operator can explicitly enable unsigned sends or permitted deletions per profile. Those actions can then be performed without a human signature, even if email content manipulates the agent.
+
 Tool names are registered under `mailu`. All email output is untrusted data. Actual UID and UIDVALIDITY values must come from a listing; examples are illustrative.
 
 The MCPB manifest lists the configured server. Before mailbox setup only six setup tools are available. Run `npm run manifest` to refresh names and descriptions from an isolated fixture. Packaging runs this automatically. CI checks the committed list with `npm run manifest:check`.

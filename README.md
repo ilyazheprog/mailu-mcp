@@ -8,7 +8,9 @@
 
 **[Install with an AI agent](docs/INSTALL-AI.md)** · [Live demo](https://ilyazheprog.com/en/cases/mailu-mcp#demo) · [30 tools](docs/TOOLS.md) · [Security](SECURITY.md) · [Русский](README.ru.md)
 
-Find messages, reconstruct conversations and prepare replies in an existing Mailu mailbox over local stdio. **Sending and deleting mail require a separate human signature.**
+Find messages, reconstruct conversations and prepare replies in an existing Mailu mailbox over local stdio. **Sending requires a human signature by default. Deletion starts disabled.**
+
+[Signing and permissions](docs/PERMISSIONS.md) · [Two mailboxes in mcp.json](examples/mcp.json)
 
 ## Choose a mode
 
@@ -34,7 +36,7 @@ The server reads mail over IMAP, groups messages by their headers and saves the 
 2. On a separate account or device, a human signs the exact revision with Ed25519. Editing the draft invalidates the approval. The default lifetime is five minutes.
 3. The server verifies the signature and consumes it once. If the SMTP connection drops before a definitive response, the draft stays locked. Use `reconcile_send` to look for evidence in Sent without submitting the message again.
 
-Moving mail to Trash and permanently deleting it require separate reviews. Other tools can still change flags, move messages between ordinary folders or manage connection profiles. Restrict these operations in your client.
+In signed mode, Trash and permanent deletion require separate reviews. Operators can explicitly enable unsigned sending or deletion independently. Other tools can still change flags, move messages between ordinary folders or manage connection profiles. Restrict these operations in your client.
 
 ## Try it without credentials
 
@@ -61,7 +63,7 @@ A fresh checkout prints `[]`. To connect an existing test mailbox, run `node dis
 | Nodemailer                 | SMTP submission and MIME generation                                 |
 | AES-256-GCM vault          | Connection profiles and workflow state, with a separate key file    |
 
-Downloaded attachments and review files live outside the encrypted vault. Protect those directories separately. A clean installation exposes six setup tools. Restart after adding a profile to access the full set of 30.
+Downloaded attachments and review files live outside the encrypted vault. Protect those directories separately. A clean installation exposes six setup tools. Restart after adding a profile to access up to 30 tools depending on permissions.
 
 This independent project is in early development. Review the [deployment checks and limitations](docs/VALIDATION.md) before relying on it. See the [operator guide](docs/SETUP.md) for Docker, key setup, recovery and attachment handling.
 

@@ -21,6 +21,7 @@ from imap_worker import (
 )
 
 CONFIG = {
+    "delete_mode": "full",
     "host": "mail.example.test",
     "port": 993,
     "username": "test@example.test",
@@ -323,6 +324,20 @@ class IMAPTests(unittest.TestCase):
         self.assertFalse(worker.run("move", {**params, "destination": "Sent"})["pending_expunge"])
         self.assertTrue(worker.run("delete", params)["deleted"])
         self.assertEqual(client.commands[-1], ("EXPUNGE", "1"))
+
+    def test_deletion_policy_blocks_before_connect_and_forbids_trash_move(self):
+        for mode, op in (("deny", "trash"), ("trash", "delete"), ("bad", "delete")):
+            worker = Worker({**CONFIG, "delete_mode": mode})
+            with self.assertRaises(MailError) as err:
+                worker.run(op, {})
+            self.assertEqual(err.exception.code, "DELETE_FORBIDDEN")
+        client = Fixture()
+        with self.assertRaises(MailError) as err:
+            Worker(CONFIG, client).run(
+                "move", {"uid": 1, "folder": "INBOX", "destination": "Trash"}
+            )
+        self.assertEqual(err.exception.code, "APPROVAL_REQUIRED")
+        self.assertFalse(any(c[0] in ("COPY", "MOVE", "STORE") for c in client.commands))
 
     def test_russian_opt_out_detection(self):
         raw = "From: test@example.test\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nПожалуйста, не пишите нам больше.".encode()

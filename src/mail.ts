@@ -86,6 +86,7 @@ export class PythonMailGateway implements MailGateway {
       params,
       config: {
         ...this.config.imap,
+        delete_mode: this.config.deleteMode,
         timeout: this.config.timeoutMs / 1000,
         max_message_bytes: this.config.maxMessageBytes,
         max_attachment_bytes: this.config.maxAttachmentBytes,
@@ -196,6 +197,11 @@ export async function buildRaw(
   attachments: Attachments,
   messageID: string,
 ): Promise<Buffer> {
+  assert(
+    content.attachments.length <= config.maxAttachments,
+    "INVALID_ATTACHMENTS",
+    "Too many attachments.",
+  );
   const files = await Promise.all(
     content.attachments.map((id) => attachments.read(id, true)),
   );

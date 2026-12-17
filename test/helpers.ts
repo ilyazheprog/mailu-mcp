@@ -165,11 +165,18 @@ export async function setup() {
     statePath: join(directory, "mailu.vault"),
     stateKeyFile: join(directory, "mailu.key"),
     mailboxScope: "test",
+    profileName: "test",
+    deleteMode: "full",
     attachmentsDir: join(directory, "attachments"),
     publicKey: keys.publicKey
       .export({ type: "spki", format: "pem" })
       .toString(),
     logLevel: "error",
+    maxAttachments: 50,
+    maxPageSize: 200,
+    pageSize: 20,
+    maxSearchChars: 1000,
+    maxBodyChars: 2097152,
     maxAttachmentBytes: 1024 * 1024,
     maxMessageBytes: 4 * 1024 * 1024,
     maxRecipients: 5,

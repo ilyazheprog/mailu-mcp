@@ -56,6 +56,7 @@ test("official SDK stdio initialize, tool discovery and calls work with stdout c
   const env: Record<string, string> = {
     ...isolatedVault,
     PATH: process.env.PATH!,
+    MAILU_DELETE_MODE: "full",
     SMTP_HOST: "localhost",
     IMAP_HOST: "localhost",
     SMTP_USERNAME: "alex@example.test",

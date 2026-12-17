@@ -74,17 +74,19 @@ export function normalizeDraft(
   const html = sanitizeDraftHTML(input.html_body ?? ""),
     text = input.text_body || draftText(html);
   assert(
-    Buffer.byteLength(text) + Buffer.byteLength(html) <=
-      config.maxMessageBytes / 3,
+    text.length <= config.maxBodyChars &&
+      html.length <= config.maxBodyChars &&
+      Buffer.byteLength(text) + Buffer.byteLength(html) <=
+        config.maxMessageBytes / 3,
     "MESSAGE_TOO_LARGE",
     "Body exceeds the configured message limit.",
   );
   const attachments = input.attachments ?? [];
   assert(
-    attachments.length <= 50 &&
+    attachments.length <= config.maxAttachments &&
       new Set(attachments).size === attachments.length,
     "INVALID_ATTACHMENTS",
-    "At most 50 distinct registered attachments are allowed.",
+    `At most ${config.maxAttachments} distinct registered attachments are allowed.`,
   );
   const references = (input.references ?? []).map(messageID);
   assert(
@@ -122,6 +124,10 @@ export class MailService {
     readonly storage: StorageLike,
     readonly gateway: MailGateway,
     readonly sender: Sender,
+    readonly grants: Readonly<{ send: boolean; remove: boolean }> = {
+      send: false,
+      remove: false,
+    },
   ) {
     address(config.from.address);
     header(config.from.name, 200);
@@ -145,8 +151,17 @@ export class MailService {
     return !message.is_draft && message.from.some((from) => own.has(from));
   }
   async listEmails(query: Query, signal?: AbortSignal) {
+    const limit = query.limit ?? this.config.pageSize;
+    assert(
+      Number.isSafeInteger(limit) &&
+        limit > 0 &&
+        limit <= this.config.maxPageSize &&
+        (query.text?.length ?? 0) <= this.config.maxSearchChars,
+      "INVALID_INPUT",
+      "Query exceeds configured limits.",
+    );
     return {
-      ...(await this.gateway.search({ limit: 20, ...query }, signal)),
+      ...(await this.gateway.search({ ...query, limit }, signal)),
       trust_notice: trustNotice,
     };
   }
@@ -511,6 +526,24 @@ export class MailService {
       "DRAFT_LOCKED",
       "Draft is already submitted, failed, or uncertain; it cannot be sent again.",
     );
+    const content = draft.content;
+    assert(
+      content.text_body.length <= this.config.maxBodyChars &&
+        content.html_body.length <= this.config.maxBodyChars,
+      "MESSAGE_TOO_LARGE",
+      "Draft exceeds the current body limit.",
+    );
+    assert(
+      content.to.length + content.cc.length + content.bcc.length <=
+        this.config.maxRecipients,
+      "RECIPIENT_LIMIT",
+      "Draft exceeds the current recipient limit.",
+    );
+    assert(
+      draft.content.attachments.length <= this.config.maxAttachments,
+      "INVALID_ATTACHMENTS",
+      "The draft exceeds the current attachment count limit.",
+    );
     const attachments = await Promise.all(
       draft.content.attachments.map(
         async (id) => (await this.attachments.read(id, true)).metadata,
@@ -569,16 +602,43 @@ export class MailService {
         "The human reviewer must inspect this entire review on a separate account or host and sign it. Provide the resulting short-lived token to send_draft or delete_email. There is no MCP approval tool.",
     };
   }
-  async sendDraft(id: string, token: string, signal?: AbortSignal) {
+  async sendDraft(
+    id: string,
+    token: string | undefined,
+    signal?: AbortSignal,
+    expectedRevision?: number,
+  ) {
+    if (token === undefined) {
+      assert(
+        this.grants.send,
+        "APPROVAL_REQUIRED",
+        "A signed send token is required.",
+      );
+      assert(
+        expectedRevision !== undefined &&
+          this.storage.draft(id).revision === expectedRevision,
+        "STALE_REVISION",
+        "Unsigned submission requires the current expected_revision.",
+      );
+    }
     const snapshot = await this.snapshot(id, signal);
-    const confirmation = this.approvals.verify(
-      token,
-      "send",
-      id,
-      Number(snapshot.revision),
-      snapshot,
-    );
+    const confirmation =
+      token === undefined
+        ? { unsigned: true as const, target: id, revision: expectedRevision! }
+        : this.approvals.verify(
+            token,
+            "send",
+            id,
+            Number(snapshot.revision),
+            snapshot,
+          );
     const draft = this.storage.draft(id);
+    assert(
+      draft.revision === confirmation.revision &&
+        snapshot.revision === confirmation.revision,
+      "STALE_REVISION",
+      "Draft changed during preflight.",
+    );
     const messageID = `<${randomUUID()}@${this.config.from.address.split("@")[1]}>`;
     const raw = await buildRaw(
       this.config,
@@ -870,9 +930,12 @@ export class MailService {
       { kind: "trash" },
       signal,
     );
+    const dest = destination.toLowerCase(),
+      reserved = trash.folder.toLowerCase();
     assert(
-      destination !== trash.folder &&
-        !destination.startsWith(`${trash.folder}/`),
+      dest !== reserved &&
+        !dest.startsWith(reserved + "/") &&
+        !dest.startsWith(reserved + "."),
       "APPROVAL_REQUIRED",
       "Moving to Trash requires request_delete_confirmation and delete_email with a human-signed Trash approval.",
     );
@@ -882,6 +945,14 @@ export class MailService {
       signal,
     );
   }
+  private checkDeletion(permanent: boolean) {
+    const mode = this.config.deleteMode;
+    assert(
+      mode === "full" || (mode === "trash" && !permanent),
+      "DELETE_FORBIDDEN",
+      "This mailbox does not allow the requested deletion.",
+    );
+  }
   private async deletionSnapshot(
     folder: string,
     uid: number,
@@ -889,6 +960,7 @@ export class MailService {
     permanent: boolean,
     signal?: AbortSignal,
   ) {
+    this.checkDeletion(permanent);
     const email = await this.gateway.read(folder, uid, uidValidity, signal);
     const destination = permanent
       ? null
@@ -902,6 +974,13 @@ export class MailService {
     return {
       folder,
       uid,
+      mailbox: {
+        profile: this.config.profileName ?? null,
+        scope: this.config.mailboxScope,
+        host: this.config.imap.host,
+        port: this.config.imap.port,
+        username: this.config.imap.username,
+      },
       uid_validity: email.uid_validity,
       raw_sha256: email.raw_sha256,
       subject: email.subject,
@@ -940,9 +1019,15 @@ export class MailService {
     uid: number,
     uidValidity: string,
     permanent: boolean,
-    token: string,
+    token: string | undefined,
     signal?: AbortSignal,
   ) {
+    this.checkDeletion(permanent);
+    assert(
+      token !== undefined || this.grants.remove,
+      "APPROVAL_REQUIRED",
+      "A signed deletion token is required.",
+    );
     const snapshot = await this.deletionSnapshot(
         folder,
         uid,
@@ -952,16 +1037,16 @@ export class MailService {
       ),
       action = permanent ? "delete" : "trash",
       target = `${folder}:${uidValidity}:${uid}`;
-    const confirmation = this.approvals.verify(
-      token,
-      action,
-      target,
-      0,
-      snapshot,
-    );
+    this.checkDeletion(permanent);
+    const confirmation =
+      token === undefined
+        ? undefined
+        : this.approvals.verify(token, action, target, 0, snapshot);
     this.storage.transaction(() => {
-      this.storage.consume(confirmation);
-      this.storage.audit(`${action}_started`, target);
+      if (confirmation) this.storage.consume(confirmation);
+      this.storage.audit(`${action}_started`, target, {
+        signed: Boolean(confirmation),
+      });
     });
     try {
       const result = await this.gateway.call(
@@ -980,7 +1065,7 @@ export class MailService {
     } catch {
       throw new AppError(
         "DELETE_UNCERTAIN",
-        "Deletion or Trash move failed or has an uncertain outcome. Reload the mailbox before requesting another approval; this token cannot be reused.",
+        "Deletion or Trash move failed or has an uncertain outcome. Reload the mailbox before any retry. A consumed token cannot be reused.",
       );
     }
   }

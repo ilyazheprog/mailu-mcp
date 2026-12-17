@@ -1,3 +1,4 @@
+import { deleteMode, type DeleteMode } from "./permissions.js";
 import {
   chmodSync,
   lstatSync,
@@ -27,6 +28,7 @@ export interface MailboxProfile {
   ca_file?: string;
 }
 interface VaultProfileRecord {
+  delete_mode?: DeleteMode;
   profile: MailboxProfile;
   smtp_password: string;
   imap_password: string;
@@ -243,6 +245,7 @@ export function selectedProfileValues(
   const encrypted = readVaultProfile(env, name);
   if (encrypted) {
     return {
+      MAILU_DELETE_MODE: deleteMode(encrypted.delete_mode ?? "deny"),
       SMTP_HOST: encrypted.profile.smtp_host,
       SMTP_PORT: String(encrypted.profile.smtp_port),
       SMTP_USERNAME: encrypted.profile.smtp_username,
@@ -264,6 +267,9 @@ export function selectedProfileValues(
   const profile = readProfile(root, name);
   const directory = checkedProfileDir(root, name);
   return {
+    MAILU_DELETE_MODE: deleteMode(
+      ("delete_mode" in profile ? profile.delete_mode : undefined) ?? "deny",
+    ),
     SMTP_HOST: profile.smtp_host,
     SMTP_PORT: String(profile.smtp_port),
     SMTP_USERNAME: profile.smtp_username,
@@ -449,10 +455,40 @@ export function listVaultProfiles(
   if (!vault) return [];
   try {
     return Object.values(vault.read().profiles)
-      .map((value) => (value as VaultProfileRecord).profile)
-      .filter((profile): profile is MailboxProfile => Boolean(profile?.name))
+      .map((value) => {
+        const record = value as VaultProfileRecord;
+        return {
+          ...record.profile,
+          delete_mode: deleteMode(record.delete_mode ?? "deny"),
+        };
+      })
+      .filter((profile) => Boolean(profile?.name))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((profile) => ({ ...profile, directory: vault.path }));
+  } finally {
+    vault.close();
+  }
+}
+
+export function setDeleteMode(
+  env: NodeJS.ProcessEnv,
+  name: string,
+  mode: string,
+) {
+  assertProfileName(name);
+  const policy = deleteMode(mode);
+  const vault = vaultFor(env);
+  assert(vault, "CONFIG_ERROR", "No encrypted mailbox vault.");
+  try {
+    vault.update((document) => {
+      const record = document.profiles[name] as VaultProfileRecord | undefined;
+      assert(
+        record?.profile?.name === name,
+        "CONFIG_ERROR",
+        "Unknown mailbox profile.",
+      );
+      record.delete_mode = policy;
+    });
   } finally {
     vault.close();
   }
@@ -515,6 +551,7 @@ export function writeVaultProfileFromSecretFiles(
 
 export interface ProfileSummary extends MailboxProfile {
   directory: string;
+  delete_mode?: DeleteMode;
 }
 
 export async function listProfiles(root: string): Promise<ProfileSummary[]> {
