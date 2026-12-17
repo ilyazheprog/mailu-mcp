@@ -486,6 +486,18 @@ class Worker:
             checked(self.client.uid("EXPUNGE", str(uid)))
             return {"deleted": True, "uid": uid, "uid_validity": validity}
         destination = self.special("trash") if operation == "trash" else params["destination"]
+        if operation == "move":
+            reserved = [self.special("trash")]
+            reserved.extend(
+                f["name"]
+                for f in self.folders(False)
+                if any(flag.lower() == "\\trash" for flag in f["flags"])
+            )
+            target = destination.casefold()
+            for item in reserved:
+                base = item.casefold()
+                if target == base or target.startswith((base + "/", base + ".")):
+                    raise MailError("APPROVAL_REQUIRED", "Use the dedicated Trash operation.")
         if operation == "trash" and params.get("destination") != destination:
             raise MailError("STALE_MESSAGE", "Trash folder changed since approval.")
         if folder == destination:
@@ -516,6 +528,11 @@ class Worker:
                     "MESSAGE_TOO_LARGE", "MIME message exceeds the configured size limit."
                 )
             return parse_message(raw, "fixture", 1, "1")[0]
+        policy = self.config.get("delete_mode", "deny")
+        if (operation == "delete" and policy != "full") or (
+            operation == "trash" and policy not in ("trash", "full")
+        ):
+            raise MailError("DELETE_FORBIDDEN", "Deletion is not enabled for this mailbox.")
         self.connect()
         if operation == "test":
             return {

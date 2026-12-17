@@ -1,0 +1,54 @@
+{
+  "mcpServers": {
+    "mailu-work": {
+      "command": "node",
+      "args": [
+        "/opt/mailu-mcp/dist/src/main.js"
+      ],
+      "env": {
+        "MAILBOX_PROFILE": "work",
+        "MAILU_VAULT_FILE": "/home/USER/.local/share/mailu-mcp/work/data/mailu.vault",
+        "MAILU_VAULT_KEY_FILE": "/home/USER/.local/share/mailu-mcp/work/secrets/mailu-vault.key",
+        "APPROVAL_PUBLIC_KEY_FILE": "/home/USER/.local/share/mailu-mcp/work/secrets/approval-public.pem",
+        "ATTACHMENTS_DIR": "/home/USER/.local/share/mailu-mcp/work/data/attachments",
+        "DATABASE_PATH": "/home/USER/.local/share/mailu-mcp/work/data/mailu.sqlite",
+        "ALLOWED_ATTACHMENT_TYPES": "application/pdf,image/png,image/jpeg",
+        "MAX_ATTACHMENT_MB": "10",
+        "MAX_MESSAGE_MB": "25",
+        "MAX_ATTACHMENTS": "5",
+        "MAX_RECIPIENTS_PER_EMAIL": "5",
+        "MAX_EMAILS_PER_HOUR": "10",
+        "MAX_SCAN_MESSAGES": "10000",
+        "DEFAULT_PAGE_SIZE": "20",
+        "MAX_PAGE_SIZE": "200",
+        "MAX_SEARCH_CHARS": "1000",
+        "MAX_BODY_CHARS": "2097152"
+      }
+    },
+    "mailu-personal": {
+      "command": "node",
+      "args": [
+        "/opt/mailu-mcp/dist/src/main.js"
+      ],
+      "env": {
+        "MAILBOX_PROFILE": "personal",
+        "MAILU_VAULT_FILE": "/home/USER/.local/share/mailu-mcp/personal/data/mailu.vault",
+        "MAILU_VAULT_KEY_FILE": "/home/USER/.local/share/mailu-mcp/personal/secrets/mailu-vault.key",
+        "APPROVAL_PUBLIC_KEY_FILE": "/home/USER/.local/share/mailu-mcp/personal/secrets/approval-public.pem",
+        "ATTACHMENTS_DIR": "/home/USER/.local/share/mailu-mcp/personal/data/attachments",
+        "DATABASE_PATH": "/home/USER/.local/share/mailu-mcp/personal/data/mailu.sqlite",
+        "ALLOWED_ATTACHMENT_TYPES": "image/png,image/jpeg",
+        "MAX_ATTACHMENT_MB": "5",
+        "MAX_MESSAGE_MB": "12",
+        "MAX_ATTACHMENTS": "3",
+        "MAX_RECIPIENTS_PER_EMAIL": "5",
+        "MAX_EMAILS_PER_HOUR": "10",
+        "MAX_SCAN_MESSAGES": "10000",
+        "DEFAULT_PAGE_SIZE": "20",
+        "MAX_PAGE_SIZE": "200",
+        "MAX_SEARCH_CHARS": "1000",
+        "MAX_BODY_CHARS": "2097152"
+      }
+    }
+  }
+}

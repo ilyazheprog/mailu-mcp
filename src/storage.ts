@@ -13,6 +13,9 @@ export interface Confirmation {
   snapshot_hash: string;
   expires_at: number;
 }
+export type Submission =
+  | Confirmation
+  | { unsigned: true; target: string; revision: number };
 export interface Outbound {
   draft_id: string;
   revision: number;
@@ -46,7 +49,7 @@ export interface StorageLike {
   confirmation(record: Confirmation): void;
   consume(record: Confirmation): void;
   reserve(
-    record: Confirmation,
+    record: Submission,
     raw: Buffer,
     messageID: string,
     fingerprint: string,
@@ -251,7 +254,7 @@ export class Storage {
     );
   }
   reserve(
-    record: Confirmation,
+    record: Submission,
     raw: Buffer,
     messageID: string,
     fingerprint: string,
@@ -293,7 +296,11 @@ export class Storage {
         "RATE_LIMIT",
         "Hourly send limit reached. Failed and uncertain attempts also count.",
       );
-      this.consume(record);
+      if ("nonce" in record) this.consume(record);
+      else
+        this.audit("unsigned_send_reserved", record.target, {
+          revision: record.revision,
+        });
       this.db
         .prepare(
           "INSERT INTO outbound_messages(draft_id,revision,message_id,fingerprint,raw_message,state,created_at) VALUES(?,?,?,?,?,'sending',?)",

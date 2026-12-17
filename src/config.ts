@@ -1,3 +1,4 @@
+import { deleteMode, type DeleteMode } from "./permissions.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { assert } from "./errors.js";
@@ -26,14 +27,22 @@ export interface Config {
   statePath: string;
   stateKeyFile: string;
   mailboxScope: string;
+  profileName?: string;
+  pinned?: boolean;
+  deleteMode: DeleteMode;
   attachmentsDir: string;
   publicKey: string;
   logLevel: "debug" | "info" | "warn" | "error";
+  maxAttachments: number;
   maxAttachmentBytes: number;
   maxMessageBytes: number;
   maxRecipients: number;
   maxEmailsPerHour: number;
   maxScan: number;
+  pageSize: number;
+  maxPageSize: number;
+  maxSearchChars: number;
+  maxBodyChars: number;
   timeoutMs: number;
   confirmationSeconds: number;
   attachmentTypes: string[];
@@ -42,7 +51,10 @@ export interface Config {
   caFile?: string;
 }
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const profileValues = selectedProfileValues(env);
+  const profileName = selectedProfileName(env);
+  const profileValues = profileName
+    ? selectedProfileValues({ ...env, MAILBOX_PROFILE: profileName })
+    : {};
   const defaults = vaultPaths(env);
   function get(key: string, fallback = ""): string {
     // A selected local profile is authoritative for account-specific values.
@@ -99,10 +111,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     "CONFIG_ERROR",
     "STORAGE_BACKEND must be encrypted_file or sqlite.",
   );
-  const mailboxScope = get(
-    "MAILBOX_SCOPE",
-    selectedProfileName(env) ?? "default",
-  );
+  const mailboxScope = profileName ?? get("MAILBOX_SCOPE", "default");
   assert(
     /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(mailboxScope),
     "CONFIG_ERROR",
@@ -158,6 +167,23 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     "CONFIG_ERROR",
     "Configure an Ed25519 APPROVAL_PUBLIC_KEY_FILE. The server must not receive the private key.",
   );
+  const types = get(
+    "ALLOWED_ATTACHMENT_TYPES",
+    "application/pdf,image/png,image/jpeg",
+  )
+    .trim()
+    .toLowerCase();
+  const attachmentTypes = types
+    ? [...new Set(types.split(",").map((item) => item.trim()))]
+    : [];
+  assert(
+    attachmentTypes.every((type) =>
+      /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(type),
+    ),
+    "CONFIG_ERROR",
+    "ALLOWED_ATTACHMENT_TYPES must contain exact comma-separated MIME types.",
+  );
+  const maxPageSize = integer("MAX_PAGE_SIZE", 200, 10000);
   publicKey = publicKey.trim();
   return {
     smtp: {
@@ -181,6 +207,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     statePath: resolve(get("STATE_FILE", defaults.file)),
     stateKeyFile: resolve(get("STATE_KEY_FILE", defaults.keyFile)),
     mailboxScope,
+    profileName,
+    pinned: Boolean(env.MAILBOX_PROFILE?.trim()),
+    deleteMode: deleteMode(get("MAILU_DELETE_MODE", "deny")),
     attachmentsDir: resolve(get("ATTACHMENTS_DIR", "data/attachments")),
     publicKey,
     logLevel: logLevel as Config["logLevel"],
@@ -189,14 +218,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     maxRecipients: integer("MAX_RECIPIENTS_PER_EMAIL", 5, 100),
     maxEmailsPerHour: integer("MAX_EMAILS_PER_HOUR", 10, 10000),
     maxScan: integer("MAX_SCAN_MESSAGES", 10000),
+    maxPageSize,
+    pageSize: integer(
+      "DEFAULT_PAGE_SIZE",
+      Math.min(20, maxPageSize),
+      maxPageSize,
+    ),
+    maxSearchChars: integer("MAX_SEARCH_CHARS", 1000, 65536),
+    maxBodyChars: integer("MAX_BODY_CHARS", 2097152, 67108864),
     timeoutMs: integer("CONNECTION_TIMEOUT_SECONDS", 30, 300) * 1000,
     confirmationSeconds: integer("CONFIRMATION_TTL_SECONDS", 300, 900),
-    attachmentTypes: get(
-      "ALLOWED_ATTACHMENT_TYPES",
-      "application/pdf,image/png,image/jpeg",
-    )
-      .split(",")
-      .map((s) => s.trim()),
+    attachmentTypes,
+    maxAttachments: integer("MAX_ATTACHMENTS", 50, 50),
     folders: {
       sent: get("IMAP_SENT_FOLDER") || undefined,
       drafts: get("IMAP_DRAFTS_FOLDER") || undefined,

@@ -1,5 +1,7 @@
 # Operator guide
 
+**v0.3.0** · [Mailbox permissions and signing](PERMISSIONS.md). Deletion defaults to deny. Signed mode is described below. An operator can explicitly enable unsigned sends or permitted deletions per profile. Those actions can then be performed without a human signature, even if email content manipulates the agent.
+
 ## Linux setup
 
 Use Node 24 LTS for deployment (minimum supported Node 22.16), Python 3.12+, npm, and OpenSSL for tests. On Ubuntu 24.04, install Python and OpenSSL with the commands below; install Node 24 from your organization's trusted distribution or the [official Node downloads](https://nodejs.org/en/download).
@@ -60,7 +62,7 @@ The vault, key, bodies, review files, downloaded files, and private keys are exc
 
 ## Install the human approval key
 
-An approval key is needed for sending and deletion. Reading, connection tests and draft preparation work without it. The approval private key must live on a **separate human-controlled host or OS account inaccessible to Codex and its shell tools**. A 0600 file owned by the same unrestricted AI process user is insufficient. See [SECURITY.md](../SECURITY.md) before enabling sending.
+In signed mode an approval key is needed for sending and deletion. Reading, connection tests and draft preparation work without it. The approval private key must live on a **separate human-controlled host or OS account inaccessible to Codex and its shell tools**. A 0600 file owned by the same unrestricted AI process user is insufficient. See [SECURITY.md](../SECURITY.md) before enabling sending.
 
 On the isolated reviewer host, copy/build this repository and run:
 
@@ -101,7 +103,7 @@ SMTP acceptance is recorded before appending the private Sent copy. **Acceptance
 
 If SMTP disconnects without a definitive response, the draft stays `uncertain` and cannot be resent or edited. A crash can leave `sending`, which must be treated the same way. `reconcile_send` searches Sent by the saved Message-ID and never calls SMTP. When SMTP acceptance is known but the Sent copy is absent, `retry_sent_copy=true` explicitly allows appending the saved MIME after the previous append timeout. For ambiguous SMTP without Sent evidence, inspect Mailu logs manually; absence of a Sent copy is not proof that no message was accepted.
 
-Both Trash moves and permanent deletion require `request_delete_confirmation` followed by `delete_email` with the corresponding signed token. A Trash token cannot authorize permanent deletion. `move_email` cannot bypass the Trash approval. Permanent deletion and fallback move cleanup only use targeted UID EXPUNGE; global EXPUNGE is forbidden. Without UIDPLUS, fallback moves leave the source marked Deleted and report `pending_expunge`.
+In signed mode both Trash moves and permanent deletion require `request_delete_confirmation` followed by `delete_email` with the corresponding signed token. A Trash token cannot authorize permanent deletion. `move_email` cannot bypass the Trash approval. Permanent deletion and fallback move cleanup only use targeted UID EXPUNGE; global EXPUNGE is forbidden. Without UIDPLUS, fallback moves leave the source marked Deleted and report `pending_expunge`.
 
 ## Attachments
 
