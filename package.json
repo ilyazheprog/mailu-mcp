@@ -8,6 +8,8 @@
   },
   "scripts": {
     "build": "tsc",
+    "manifest": "npm run build && node dist/test/manifest.js --write",
+    "manifest:check": "npm run build && node dist/test/manifest.js",
     "start": "node dist/src/main.js",
     "check": "tsc --noEmit",
     "format": "prettier --write src test package.json tsconfig.json docs/*.md README.md SECURITY.md README.ru.md",
