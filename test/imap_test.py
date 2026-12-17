@@ -54,6 +54,9 @@ class Fixture:
     def __init__(self):
         self.commands = []
 
+    def capability(self):
+        return "OK", list(self.capabilities)
+
     def list(self):
         return "OK", [b'(\\Sent) "/" "Sent"', b'(\\Trash) "/" "Trash"', b'() "/" "INBOX"']
 
@@ -147,6 +150,24 @@ class IMAPTests(unittest.TestCase):
             )
         self.assertEqual(caught.exception.code, "STALE_UID")
         self.assertFalse(any(command[0] == "STORE" for command in fixture.commands))
+
+    def test_authenticated_capabilities_retire_only_the_previous_draft(self):
+        fixture = Fixture()
+        fixture.capabilities = ("IMAP4REV1",)
+        fixture.capability = lambda: ("OK", [b"IMAP4rev1 MOVE UIDPLUS"])
+        worker = Worker(CONFIG, fixture)
+        params = {"folder": "Drafts", "uid": 12, "uid_validity": "42"}
+        with patch.object(worker, "fetch", return_value=(RAW, ["\\Draft"])):
+            result = worker.mutate("retire_draft", params)
+        self.assertFalse(result["pending_expunge"])
+        self.assertEqual(
+            fixture.commands[-2:],
+            [("STORE", "12", "+FLAGS.SILENT", "(\\Deleted)"), ("EXPUNGE", "12")],
+        )
+        fixture.commands.clear()
+        with self.assertRaises(MailError):
+            worker.mutate("retire_draft", params)
+        self.assertFalse(any(c[0] in ("STORE", "EXPUNGE") for c in fixture.commands))
 
     def test_move_fallback_is_targeted_and_never_global_expunge(self):
         fixture = Fixture()

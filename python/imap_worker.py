@@ -439,7 +439,7 @@ class Worker:
         folder, uid = params["folder"], params["uid"]
         validity = self.select(folder, params.get("uid_validity"), False)
         # Existence check prevents treating a no-op STORE on an absent UID as success.
-        raw, _ = self.fetch(uid, True)
+        raw, flags = self.fetch(uid, True)
         if params.get("expected_hash"):
             full, _ = self.fetch(uid)
             if hashlib.sha256(full).hexdigest() != params["expected_hash"]:
@@ -459,9 +459,15 @@ class Worker:
                 "uid_validity": validity,
                 "action": params["action"],
             }
-        caps = [cap.decode().upper() for cap in self.client.capabilities]
+        # imaplib caches pre-login capabilities as strings. Dovecot advertises
+        # UIDPLUS and MOVE after LOGIN, so query the authenticated session.
+        caps = set()
+        for line in checked(self.client.capability()):
+            if line:
+                caps.update(
+                    (line.decode("ascii") if isinstance(line, bytes) else line).upper().split()
+                )
         if operation == "retire_draft":
-            _, flags = self.fetch(uid, True)
             if "\\Draft" not in flags:
                 raise MailError(
                     "STALE_MESSAGE", "Remote message is no longer a draft; leaving it intact."

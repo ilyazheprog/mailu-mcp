@@ -21,7 +21,7 @@ import {
   buildRaw,
 } from "./mail.js";
 import { threadFor, normalizeSubject } from "./threads.js";
-import { sanitizeHTML, htmlText } from "./html.js";
+import { sanitizeDraftHTML, draftText, htmlText } from "./html.js";
 import { AppError, assert, publicError } from "./errors.js";
 
 export function address(value: string): string {
@@ -71,8 +71,8 @@ export function normalizeDraft(
     "DUPLICATE_RECIPIENT",
     "A recipient occurs more than once across To, Cc, and Bcc. Remove the duplicate.",
   );
-  const html = sanitizeHTML(input.html_body ?? ""),
-    text = input.text_body || htmlText(html);
+  const html = sanitizeDraftHTML(input.html_body ?? ""),
+    text = input.text_body || draftText(html);
   assert(
     Buffer.byteLength(text) + Buffer.byteLength(html) <=
       config.maxMessageBytes / 3,
@@ -456,9 +456,37 @@ export class MailService {
       this.storage.remote(draft.id, draft.revision, remote);
       if (draft.remote?.uid && draft.remote.uid_validity) {
         try {
-          await this.gateway.call("retire_draft", draft.remote, signal);
-        } catch {
-          this.storage.audit("old_remote_draft_cleanup_pending", draft.id);
+          const previous = draft.remote;
+          assert(
+            remote.uid > 0 &&
+              remote.folder === previous.folder &&
+              remote.uid_validity === previous.uid_validity &&
+              remote.uid !== previous.uid,
+            "UNVERIFIED_APPEND",
+            "Cannot verify the replacement UID.",
+          );
+          const result = await this.gateway.call<{
+            retired: boolean;
+            pending_expunge: boolean;
+          }>("retire_draft", previous, signal);
+          assert(
+            result.retired && !result.pending_expunge,
+            "PENDING_EXPUNGE",
+            "Previous draft is marked for removal.",
+          );
+        } catch (error) {
+          const code = publicError(error).code;
+          this.storage.audit("old_remote_draft_cleanup_pending", draft.id, {
+            code,
+          });
+          return {
+            synchronized: false,
+            remote,
+            appended: true,
+            cleanup_pending: true,
+            code,
+            note: "The edited draft was saved. Previous copy cleanup is unconfirmed. Do not retry APPEND.",
+          };
         }
       }
       return { synchronized: true, remote };

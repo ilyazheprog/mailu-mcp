@@ -119,3 +119,72 @@ test("missing thread headers use a labeled conservative fallback", () => {
   assert.equal(thread.messages.length, 2);
   assert.equal(thread.inferred, true);
 });
+
+test("outbound links survive editing and MIME, while received content loses attributes", async (t) => {
+  const f = await setup();
+  t.after(() => f.cleanup());
+  const html =
+    '<p><a href="https://t.me/example_channel?direct" ping="https://example.test/" onclick="x()">Написать</a> <a href="https://example.test/a?x=1&amp;y=2#part" target="_blank">Диплом</a></p>';
+  const draft = normalizeDraft(
+    { to: ["reader@example.test"], html_body: html },
+    f.config,
+  );
+  assert.equal(
+    draft.html_body,
+    '<p><a href="https://t.me/example_channel?direct">Написать</a> <a href="https://example.test/a?x=1&amp;y=2#part">Диплом</a></p>',
+  );
+  assert.equal(
+    draft.text_body,
+    "Написать (https://t.me/example_channel?direct) Диплом (https://example.test/a?x=1&y=2#part)",
+  );
+  assert.equal(normalizeDraft(draft, f.config).html_body, draft.html_body);
+  assert.equal(
+    sanitizeHTML(draft.html_body),
+    "<p><a>Написать</a> <a>Диплом</a></p>",
+  );
+  const raw = await buildRaw(
+    f.config,
+    draft,
+    f.service.attachments,
+    "<links@example.test>",
+  );
+  const parsed = await new PythonMailGateway(f.config).call<{
+    html_body: string;
+  }>("parse", { raw: raw.toString("base64") });
+  assert.equal(parsed.html_body.trim(), draft.html_body);
+});
+test("draft anchors reject dangerous, relative, credentialed and malformed links", async (t) => {
+  const f = await setup();
+  t.after(() => f.cleanup());
+  for (const href of [
+    "javascript:evil()",
+    "java&#x09;script:x",
+    "data:text/html,test",
+    "file:///tmp/x",
+    "//example.test",
+    "https://user@example.test",
+    "https://",
+    "https://bad host",
+    "https://example.test&#10;/a",
+  ]) {
+    const d = normalizeDraft(
+      { to: ["reader@example.test"], html_body: `<a href="${href}">text</a>` },
+      f.config,
+    );
+    assert.equal(d.html_body, "text");
+  }
+  const d = normalizeDraft(
+    {
+      to: ["reader@example.test"],
+      text_body: "explicit",
+      html_body:
+        '<a href="https://example.test/?q=&quot;onload=&quot;x" style="color:red">text</a>',
+    },
+    f.config,
+  );
+  assert.equal(d.text_body, "explicit");
+  assert.equal(
+    d.html_body,
+    '<a href="https://example.test/?q=%22onload=%22x">text</a>',
+  );
+});

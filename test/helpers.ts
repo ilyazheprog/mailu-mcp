@@ -57,6 +57,8 @@ export class FixtureGateway implements MailGateway {
         uid_validity: "42",
       } as T;
     }
+    if (operation === "retire_draft")
+      return { retired: true, pending_expunge: false } as T;
     if (operation === "special")
       return {
         folder: (params as { kind: string }).kind === "sent" ? "Sent" : "Trash",

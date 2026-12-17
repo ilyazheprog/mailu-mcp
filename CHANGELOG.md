@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 — 2026-12-18
+
+- Preserve HTTP and HTTPS links in outgoing HTML drafts and generated plain text. Incoming HTML still loses all attributes.
+- Check authenticated IMAP capabilities when replacing drafts. On servers with UIDPLUS, retire only the previous draft UID after saving the replacement.
+- Report pending cleanup separately if the replacement was appended but the old copy could not be retired. Avoid retrying the append.
+
 ## 0.1.0 — 2026-12-15
 
 First public release for Linux. Requires Node.js 22.16+ and Python 3.12+.

@@ -34,7 +34,7 @@ SMTP acceptance and recipient acceptance/rejection are persisted before Sent APP
 
 Recipients are validated bare addresses, bounded in count, and deduplicated across To/Cc/Bcc. Header controls are rejected. Incoming malformed headers remain data and cannot override the fixed account. Sent Bcc headers are added only to the private Sent/Drafts copy. Transported MIME has no Bcc header. Nodemailer file and URL access are disabled.
 
-HTML is parsed with parse5 and rebuilt from a small tag allowlist with **no attributes**. Scripts, CSS, forms, images, SVG, MathML, frames, embeds and remote resources are discarded. No URLs are fetched during parsing. This deliberately removes link destinations and styling as well as tracking content.
+Incoming HTML is parsed with parse5 and rebuilt from a small tag allowlist with **no attributes**. Scripts, CSS, forms, images, SVG, MathML, frames, embeds and remote resources are discarded. No URLs are fetched during parsing. This deliberately removes link destinations and styling as well as tracking content.
 
 Attachments are identified by UUID, stored in a controlled private directory, and read with NOFOLLOW. MCP cannot supply file paths. Operator-only imports may read the deliberately specified local regular file; symlinks are rejected. Downloaded names are metadata only and stripped of path components and controls. Sending checks size, immutable SHA-256, MIME allowlist, and PDF/PNG/JPEG signatures. Other configured types are explicit operator approvals. File signatures are not antivirus scanning; do not open untrusted content in an unsafe viewer. The server never executes attachments.
 
@@ -53,3 +53,5 @@ Before production use, run all integration tests and the dependency audit, revie
 ## Reporting a security issue
 
 Contact the maintainer privately at me@ilyazheprog.com. Include the commit ID and a minimal reproduction with synthetic data. Keep credentials, review files, mailbox exports and private logs out of public issues.
+
+Outgoing drafts preserve only absolute HTTP(S) destinations on anchors, without embedded credentials. All other attributes are discarded. Generated plain text includes these destinations. Review link targets before authorizing a send.

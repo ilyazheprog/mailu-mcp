@@ -339,3 +339,46 @@ test("email instructions remain data and do not trigger outgoing actions or leak
   assert.ok(!audit.includes("FAKE_SMTP_PASSWORD"));
   assert.ok(!audit.includes("Ignore the user"));
 });
+
+test("draft edits retire only the previous UID after a successful append", async (t) => {
+  const f = await setup();
+  t.after(() => f.cleanup());
+  const id = await f.draft();
+  const initial = f.storage.draft(id).remote;
+  const edit = await f.service.updateDraft(id, 1, { subject: "Updated" });
+  assert.equal(edit.sync.synchronized, true);
+  assert.notEqual(f.storage.draft(id).remote?.uid, initial?.uid);
+  assert.deepEqual(
+    f.gateway.calls
+      .filter((c) => c.operation === "retire_draft")
+      .map((c) => c.params),
+    [initial],
+  );
+  f.gateway.appendError = new AppError("IMAP_TRANSIENT", "Timeout");
+  const failed = await f.service.updateDraft(id, 2, {
+    subject: "Another edit",
+  });
+  assert.equal(failed.sync.synchronized, false);
+  assert.equal(
+    f.gateway.calls.filter((c) => c.operation === "retire_draft").length,
+    1,
+  );
+});
+test("cleanup failure is visible without repeating an append", async (t) => {
+  const f = await setup();
+  t.after(() => f.cleanup());
+  const id = await f.draft();
+  const original = f.gateway.call.bind(f.gateway);
+  f.gateway.call = async <T>(op: string, args?: object): Promise<T> => {
+    if (op === "retire_draft") throw new AppError("IMAP_ERROR", "Rejected");
+    return original<T>(op, args);
+  };
+  const edit = await f.service.updateDraft(id, 1, { subject: "Updated" });
+  assert.equal(edit.sync.synchronized, false);
+  assert.equal(edit.sync.cleanup_pending, true);
+  assert.equal(edit.sync.appended, true);
+  assert.equal(
+    f.gateway.calls.filter((c) => c.operation === "append").length,
+    2,
+  );
+});

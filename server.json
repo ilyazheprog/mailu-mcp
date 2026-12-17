@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://ilyazheprog.com/en/cases/mailu-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/ilyazheprog/mailu-mcp/releases/download/v0.1.0/mailu-mcp-0.1.0.mcpb",
-      "fileSha256": "354e25e4595af258cd569f20a0e4c720f3905d6068a8997b7b151c992afbe410",
+      "identifier": "https://github.com/ilyazheprog/mailu-mcp/releases/download/v0.1.1/mailu-mcp-0.1.1.mcpb",
+      "fileSha256": "8fe8d8819e313aacd88c24fb380dd8aecf400fc7c03321702afdfaa7686a1fca",
       "transport": { "type": "stdio" }
     }
   ]

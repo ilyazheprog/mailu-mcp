@@ -259,7 +259,7 @@ async function serve(service?: MailService) {
       JSON.stringify({
         level: "info",
         event: "mcp_started",
-        version: "0.1.0",
+        version: "0.1.1",
         mailbox_configured: Boolean(service),
       }) + "\n",
     );

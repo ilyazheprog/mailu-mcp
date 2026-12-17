@@ -54,7 +54,27 @@ export function escapeHTML(value: string): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+function webLink(raw: string): string | undefined {
+  if (!/^https?:\/\/[^/\\?#]/i.test(raw) || /[\p{Cc}\\ ]/u.test(raw)) return;
+  try {
+    const url = new URL(raw);
+    if (!url.hostname || url.username || url.password) return;
+    return url.href;
+  } catch {
+    return;
+  }
+}
+
+// Received mail never retains attributes, even for apparently safe destinations.
 export function sanitizeHTML(value: string): string {
+  return rebuild(value, false);
+}
+
+export function sanitizeDraftHTML(value: string): string {
+  return rebuild(value, true);
+}
+
+function rebuild(value: string, outgoing: boolean): string {
   type Node = DefaultTreeAdapterMap["node"];
   function render(node: Node, depth = 0): string {
     if (depth > 100) return "";
@@ -67,13 +87,26 @@ export function sanitizeHTML(value: string): string {
       .map((child) => render(child, depth + 1))
       .join("");
     if (!tags.has(tag)) return content;
-    // No attributes: removes URLs, event handlers, styles, pixels, and remote resources.
+    if (outgoing && tag === "a" && "attrs" in node) {
+      const raw = node.attrs.find(
+        (a) => a.name === "href" && !a.namespace,
+      )?.value;
+      const href = raw && webLink(raw);
+      return href ? `<a href="${escapeHTML(href)}">${content}</a>` : content;
+    }
     return `<${tag}>${content}${["br", "hr"].includes(tag) ? "" : `</${tag}>`}`;
   }
   return render(parseFragment(value));
 }
 export function htmlText(value: string): string {
-  const safe = sanitizeHTML(value);
+  return extractText(sanitizeHTML(value));
+}
+
+export function draftText(value: string): string {
+  return extractText(sanitizeDraftHTML(value));
+}
+
+function extractText(safe: string): string {
   const fragment = parseFragment(safe);
   function text(node: DefaultTreeAdapterMap["node"]): string {
     if (node.nodeName === "#text")
@@ -84,7 +117,13 @@ export function htmlText(value: string): string {
       ["p", "br", "div", "li", "tr", "blockquote"].includes(node.tagName)
         ? "\n"
         : "";
-    return prefix + node.childNodes.map(text).join("");
+    const label = node.childNodes.map(text).join("");
+    if ("tagName" in node && node.tagName === "a") {
+      const href = node.attrs.find((a) => a.name === "href")?.value;
+      if (href && label.trim() !== href)
+        return label ? `${label} (${href})` : href;
+    }
+    return prefix + label;
   }
   return text(fragment).trim();
 }
