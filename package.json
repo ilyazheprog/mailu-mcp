@@ -12,6 +12,7 @@
     "manifest:check": "npm run build && node dist/test/manifest.js",
     "start": "node dist/src/main.js",
     "check": "tsc --noEmit",
+    "coverage": "bash scripts/coverage.sh",
     "format": "prettier --write src test package.json tsconfig.json docs/*.md README.md SECURITY.md README.ru.md",
     "format:check": "prettier --check src test package.json tsconfig.json docs/*.md README.md SECURITY.md README.ru.md",
     "test": "npm run build && node --test --test-reporter=tap --experimental-test-isolation=none dist/test/*.test.js && python3 -m unittest discover -s test -p '*_test.py'",

@@ -44,8 +44,8 @@ async function askSecret(question: string): Promise<string> {
     throw new Error(
       "Mailbox password entry requires a local operator terminal.",
     );
-  process.stdout.write(`${question}: `);
   process.stdin.setRawMode(true);
+  process.stdout.write(`${question}: `);
   process.stdin.resume();
   process.stdin.setEncoding("utf8");
   return new Promise((resolve, reject) => {

@@ -1,4 +1,7 @@
+import base64
+import imaplib
 import io
+import json
 import ssl
 import sys
 import unittest
@@ -9,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
 from imap_worker import (
     MailError,
     Worker,
+    main,
     parse_list,
     parse_message,
     quote,
@@ -208,6 +212,117 @@ class IMAPTests(unittest.TestCase):
         malformed = b'Content-Type: multipart/mixed; boundary="absent"\r\n\r\nnot a multipart'
         message, _ = parse_message(malformed, "INBOX", 1, "42")
         self.assertGreater(message["defects"], 0)
+
+    def test_read_only_probe_and_peek_never_change_flags(self):
+        client = Fixture()
+        worker = Worker(CONFIG, client)
+        self.assertTrue(worker.run("test", {})["tls"])
+        params = {"folder": "INBOX", "uid": 1, "uid_validity": "42"}
+        self.assertEqual(worker.run("read", params)["subject"], "Hello")
+        self.assertEqual(client.commands[0], ("SELECT", '"INBOX"', True))
+        self.assertIn("BODY.PEEK", client.commands[1][-1])
+        self.assertEqual(len(client.commands), 2)
+        with self.assertRaises(MailError):
+            worker.run("download", {**params, "attachment_id": "9"})
+
+    def test_special_folders_and_append_identity(self):
+        client = Fixture()
+        worker = Worker(CONFIG, client)
+        self.assertEqual(worker.run("special", {"kind": "sent"})["folder"], "Sent")
+        with self.assertRaises(MailError):
+            worker.special("drafts")
+        client.append = Mock(return_value=("OK", []))
+        client.response = Mock(return_value=("APPENDUID", [b"42 101"]))
+        result = worker.run("append", {"kind": "sent", "raw": "YWJj"})
+        self.assertEqual(result["uid"], 101)
+        self.assertEqual(result["uid_validity"], "42")
+        client.append.assert_called_once_with('"Sent"', "\\Seen", None, b"abc")
+        client.response.return_value = ("APPENDUID", [None])
+        self.assertFalse(worker.append({"kind": "sent", "raw": "YWJj"})["identifiers_available"])
+        with self.assertRaises(MailError):
+            Worker({**CONFIG, "folders": {"sent": "Missing"}}, client).special("sent")
+
+    def test_changed_message_cannot_be_deleted_after_review(self):
+        client = Fixture()
+        worker = Worker(CONFIG, client)
+        params = {"uid": 1, "folder": "INBOX", "uid_validity": "42", "expected_hash": "0" * 64}
+        with self.assertRaises(MailError) as failure:
+            worker.run("delete", params)
+        self.assertEqual(failure.exception.code, "STALE_MESSAGE")
+        self.assertTrue(all(c[0] in ("SELECT", "FETCH") for c in client.commands))
+
+    def test_private_protocol_redacts_transport_failures_and_logs_out(self):
+        for exc, code in [
+            (ssl.SSLError("secret"), "TLS_ERROR"),
+            (TimeoutError("secret"), "IMAP_TRANSIENT"),
+            (imaplib.IMAP4.error("secret"), "IMAP_ERROR"),
+            (ValueError("secret"), "MALFORMED_MESSAGE"),
+            (MailError("INVALID_INPUT", "invalid"), "INVALID_INPUT"),
+            (None, None),
+        ]:
+            with (
+                self.subTest(code=code),
+                patch("sys.stdin") as stdin,
+                patch("sys.stdout", new_callable=io.StringIO) as stdout,
+                patch("imap_worker.Worker") as cls,
+            ):
+                stdin.buffer.read.return_value = b'{"operation":"test","config":{}}'
+                worker = cls.return_value
+                worker.run.side_effect = exc
+                worker.run.return_value = {"connected": True}
+                worker.client.logout.side_effect = OSError("secret")
+                main()
+                output = stdout.getvalue()
+                self.assertNotIn("secret", output)
+                result = json.loads(output)
+                self.assertEqual(result["ok"], code is None)
+                if code:
+                    self.assertEqual(result["error"]["code"], code)
+                worker.client.logout.assert_called_once()
+
+    def test_offline_parse_obeys_limit(self):
+        raw = {"raw": base64.b64encode(RAW).decode()}
+        self.assertEqual(Worker(CONFIG).run("parse", raw)["subject"], "Hello")
+        with self.assertRaises(MailError):
+            Worker({**CONFIG, "max_message_bytes": 1}).run("parse", raw)
+
+    def test_search_filters_and_skipped_messages(self):
+        client = Fixture()
+        worker = Worker(CONFIG, client)
+        params = {
+            "folder": "INBOX",
+            "subject": "Hello",
+            "to": "alex@example.test",
+            "message_id": "<a@example.test>",
+            "since": "2026-01-02",
+        }
+        self.assertEqual(len(worker.run("search", params)["messages"]), 1)
+        search = next(c for c in client.commands if c[0] == "SEARCH")
+        for criterion in ("TO", "CC", "BCC", "HEADER", "SUBJECT", "SINCE"):
+            self.assertIn(criterion, search)
+        self.assertFalse(worker.search({"folder": "INBOX", "subject": "Привет"})["messages"])
+        with self.assertRaises(MailError):
+            worker.search({"folder": "INBOX", "since": "invalid"})
+        with patch.object(worker, "fetch", side_effect=MailError("EMAIL_NOT_FOUND", "gone")):
+            page = worker.search(params)
+            self.assertEqual(page["skipped"], 1)
+            self.assertFalse(page["complete"])
+
+    def test_uid_scoped_mutations_validate_destination(self):
+        client = Fixture()
+        client.capabilities = (b"UIDPLUS", b"MOVE")
+        worker = Worker(CONFIG, client)
+        params = {"folder": "INBOX", "uid": 1, "uid_validity": "42"}
+        worker.run("mark", {**params, "action": "unread"})
+        self.assertIn(("STORE", "1", "-FLAGS.SILENT", "(\\Seen)"), client.commands)
+        for dest in ("INBOX", "Missing"):
+            with self.assertRaises(MailError):
+                worker.run("move", {**params, "destination": dest})
+        with self.assertRaises(MailError):
+            worker.run("trash", {**params, "destination": "Sent"})
+        self.assertFalse(worker.run("move", {**params, "destination": "Sent"})["pending_expunge"])
+        self.assertTrue(worker.run("delete", params)["deleted"])
+        self.assertEqual(client.commands[-1], ("EXPUNGE", "1"))
 
     def test_russian_opt_out_detection(self):
         raw = "From: test@example.test\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nПожалуйста, не пишите нам больше.".encode()

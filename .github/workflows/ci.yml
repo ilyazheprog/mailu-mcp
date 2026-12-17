@@ -26,13 +26,17 @@ jobs:
       - run: npm run manifest:check
       - run: npm run lint
       - run: npm run format:check
-      - run: python -m pip install ruff==0.17.7
+      - run: python -m pip install ruff==0.17.7 coverage==7.10.7
       - run: ruff check python test && ruff format --check python test
-      - name: Test with local mail fixtures
-        run: |
-          set -eo pipefail
-          npm test | tee "$RUNNER_TEMP/results"
-          if grep -Eq '(^# skipped [1-9]|# SKIP)' "$RUNNER_TEMP/results"; then exit 1; fi
+      - name: Test with local fixtures and enforce coverage
+        run: npm run coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && hashFiles('coverage/node.tap') != ''
+        with:
+          name: coverage-node-${{ matrix.node }}
+          path: |
+            coverage/node.tap
+            coverage/python.txt
       - run: npm audit --audit-level=high
       - name: Verify release bundle and metadata
         if: matrix.node == 22

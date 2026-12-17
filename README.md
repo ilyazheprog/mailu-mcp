@@ -1,11 +1,24 @@
-# Mailu MCP
+# ![Mailu MCP](docs/mailu.svg)
 
 [![CI](https://github.com/ilyazheprog/mailu-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ilyazheprog/mailu-mcp/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[Русский](README.ru.md) · [Setup](docs/SETUP.md) · [30 tools](docs/TOOLS.md) · [Security](SECURITY.md)
-[Install with an AI agent](docs/INSTALL-AI.md) · [Read-only mode and connection checks](docs/SETUP.md#mailbox-diagnostics)
+[![Release](https://img.shields.io/github/v/release/ilyazheprog/mailu-mcp?color=147b71)](https://github.com/ilyazheprog/mailu-mcp/releases/latest)
+[![Coverage gate](https://img.shields.io/badge/coverage_gate-90%25-167469)](scripts/coverage.sh)
+[![CodeQL](https://github.com/ilyazheprog/mailu-mcp/actions/workflows/codeql.yml/badge.svg)](https://github.com/ilyazheprog/mailu-mcp/actions/workflows/codeql.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-38567d)](LICENSE)
 
-Give an MCP client access to an existing Mailu mailbox over local stdio. Search a thread, inspect its attachments and draft a reply. **Sending and deleting mail require a separate human signature.** The server has no signing tool.
+**[Install with an AI agent](docs/INSTALL-AI.md)** · [Live demo](https://ilyazheprog.com/en/cases/mailu-mcp#demo) · [30 tools](docs/TOOLS.md) · [Security](SECURITY.md) · [Русский](README.ru.md)
+
+Find messages, reconstruct conversations and prepare replies in an existing Mailu mailbox over local stdio. **Sending and deleting mail require a separate human signature.**
+
+## Choose a mode
+
+| Task               | Command                             | Scope                                                    |
+| ------------------ | ----------------------------------- | -------------------------------------------------------- |
+| Check connectivity | `node dist/src/main.js doctor`      | Verify IMAP and SMTP login over TLS without sending mail |
+| Review the inbox   | `node dist/src/main.js --read-only` | Six read tools for a configured mailbox                  |
+| Draft a reply      | `node dist/src/main.js`             | Full tool set after profile setup                        |
+
+**Try this in full mode**
 
 > Find the last conversation with Example Studio. Summarize what we agreed on, list open questions and save a reply as a draft.
 
@@ -51,6 +64,19 @@ A fresh checkout prints `[]`. To connect an existing test mailbox, run `node dis
 Downloaded attachments and review files live outside the encrypted vault. Protect those directories separately. A clean installation exposes six setup tools. Restart after adding a profile to access the full set of 30.
 
 This independent project is in early development. Review the [deployment checks and limitations](docs/VALIDATION.md) before relying on it. See the [operator guide](docs/SETUP.md) for Docker, key setup, recovery and attachment handling.
+
+## Tests and coverage
+
+CI enforces 90% line coverage separately for compiled TypeScript and the Python IMAP worker. Open a [CI run](https://github.com/ilyazheprog/mailu-mcp/actions/workflows/ci.yml) for per-file results on Node 22 and 24.
+
+[Verify build provenance](docs/SETUP.md#verify-build-provenance) · [OpenSSF Scorecard](https://github.com/ilyazheprog/mailu-mcp/actions/workflows/scorecard.yml)
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install coverage==7.10.7
+npm run coverage
+```
 
 [![Mailu MCP server](https://mcprush.com/badge/ilyazheprog-mailu-mcp/card.svg)](https://mcprush.com/to/ilyazheprog-mailu-mcp?ref=badge)
 
