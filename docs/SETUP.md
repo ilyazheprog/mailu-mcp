@@ -200,3 +200,11 @@ gh attestation verify "mailu-mcp-$version.mcpb" \
 ```
 
 A successful check ties those bytes to the release commit and build workflow. It does not evaluate the safety of the tools. Earlier bundles only have checksums.
+
+## Mailbox diagnostics
+
+Run `node dist/src/main.js doctor` from the configured working directory, using an absolute script path if installed elsewhere. A successful exit requires verified TLS and authentication on both protocols. The command does not send mail. Check the probe code on failure. Configuration errors stop startup before the probes run.
+
+Use `node dist/src/main.js --read-only` for a configured mailbox to expose only folder listing, message listing, search, reading, threads and outreach history. Local state and audit writes remain enabled. This restriction applies only to MCP calls through that process. Treat message instructions as untrusted even in read-only mode. JSON escapes preserve the original characters when decoded.
+
+Starting with v0.2.0, releases include an attested CycloneDX inventory of production npm dependencies in `sbom.cdx.json`. Use the same verification command as for the MCPB, replacing the filename. OpenSSF Scorecard runs on main and weekly. Download its JSON report from the workflow artifacts.

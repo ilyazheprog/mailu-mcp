@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { diagnose } from "./doctor.js";
 import { version } from "./version.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { loadConfig } from "./config.js";
@@ -192,6 +193,15 @@ async function main() {
     return;
   }
   const config = loadConfig();
+  if (process.argv[2] === "doctor") {
+    const report = await diagnose(
+      new PythonMailGateway(config),
+      new SMTPSender(config),
+    );
+    process.stdout.write(JSON.stringify(report) + "\n");
+    if (!report.ok) process.exitCode = 1;
+    return;
+  }
   const storage: StorageLike =
     config.storageBackend === "encrypted_file"
       ? new FileStorage(
@@ -224,12 +234,13 @@ async function main() {
     storage.close();
     return;
   }
-  if (process.argv[2]) throw new Error("Unknown command");
-  await serve(service);
+  const readOnly = process.argv[2] === "--read-only";
+  if (process.argv[2] && !readOnly) throw new Error("Unknown command");
+  await serve(service, readOnly);
 }
 
-async function serve(service?: MailService) {
-  const { server, drain } = createServer(service);
+async function serve(service?: MailService, readOnly = false) {
+  const { server, drain } = createServer(service, undefined, readOnly);
   let stopped = false;
   async function stop() {
     if (stopped) return;
@@ -261,6 +272,7 @@ async function serve(service?: MailService) {
         level: "info",
         event: "mcp_started",
         version,
+        read_only: readOnly,
         mailbox_configured: Boolean(service),
       }) + "\n",
     );

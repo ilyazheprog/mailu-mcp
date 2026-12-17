@@ -3,6 +3,7 @@
 [![CI](https://github.com/ilyazheprog/mailu-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ilyazheprog/mailu-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [Русский](README.ru.md) · [Setup](docs/SETUP.md) · [30 tools](docs/TOOLS.md) · [Security](SECURITY.md)
+[Install with an AI agent](docs/INSTALL-AI.md) · [Read-only mode and connection checks](docs/SETUP.md#mailbox-diagnostics)
 
 Give an MCP client access to an existing Mailu mailbox over local stdio. Search a thread, inspect its attachments and draft a reply. **Sending and deleting mail require a separate human signature.** The server has no signing tool.
 

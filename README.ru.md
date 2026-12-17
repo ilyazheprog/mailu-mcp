@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/ilyazheprog/mailu-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ilyazheprog/mailu-mcp/actions/workflows/ci.yml)
 [English](README.md) · [Настройка](docs/SETUP.md) · [30 инструментов](docs/TOOLS.md) · [Безопасность](SECURITY.md)
+[Установить с помощью ИИ](docs/INSTALL-AI.ru.md) · [Режим чтения и диагностика](docs/SETUP.md#mailbox-diagnostics)
 
 Локальный MCP-сервер для работы с существующим ящиком Mailu. Помощник может найти переписку, проверить вложения и подготовить ответ. **Для отправки и удаления писем нужна отдельная подпись человека.** Сам сервер подписывать операции не умеет.
 

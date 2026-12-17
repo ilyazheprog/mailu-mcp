@@ -1,3 +1,4 @@
+import { diagnose } from "../src/doctor.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer as tcpServer } from "node:net";
@@ -193,6 +194,7 @@ test("local TLS IMAP/SMTP fixtures validate authentication, trust, MIME, disconn
   f.config.caFile = certPath;
   const sender = new SMTPSender(f.config),
     gateway = new PythonMailGateway(f.config);
+  assert.equal((await diagnose(gateway, sender)).ok, true);
   assert.equal((await sender.test()).tls, true);
   const mailboxes = await gateway.mailboxes();
   assert.equal(mailboxes[0]!.total_messages, 1);
@@ -202,6 +204,9 @@ test("local TLS IMAP/SMTP fixtures validate authentication, trust, MIME, disconn
   await assert.rejects(gateway.call("test"), { code: "AUTH_FAILED" });
   f.config.imap.password = "FAKE_IMAP_PASSWORD";
   f.config.smtp.password = "WRONG";
+  const report = await diagnose(gateway, sender);
+  assert.equal(report.imap.ok, true);
+  assert.equal(report.smtp.ok, false);
   await assert.rejects(sender.test());
   f.config.smtp.password = "FAKE_SMTP_PASSWORD";
   const response = await sender.send(
